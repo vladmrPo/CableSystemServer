@@ -1,0 +1,25 @@
+﻿using CableSystem.Server.Models;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace CableSystem.Server.DTO
+{
+    public class CableRouteDto: ICableTableItemDto
+    {
+        public string Type => "cable";
+        public int? Id { get; set; }
+               
+        public string? CableTag { get; set; }
+            
+        public int? IdCableMark { get; set; }
+                
+        public string? StartRoute { get; set; }
+                
+        public string? EndRoute { get; set; }
+                
+        public decimal? CalculatedLength { get; set; }
+
+        //public List<CableRouteSegmentDto> Segments { get; set; } = new List<CableRouteSegmentDto>();
+
+    }
+}

@@ -1,0 +1,39 @@
+﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace CableSystem.Server.Models
+{
+    [Table("cable_segment_list")]
+    public class CableRouteSegment
+    {
+        [Key] // Помечаем, что это первичный ключ
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)] // Указываем, что ID генерит БД (serial)
+        [Column("id")]
+        public int Id { get; set; } 
+        
+        [Column("cable_tag_id")]
+        public int? IdCableRoute {  get; set; }           
+       
+        [Column("segment_length")]
+        public decimal Length { get; set; }
+
+        [Column("laying_method")]
+        public string? LayingMethod { get; set; }
+
+        [Column("index_number")]
+        public int? IndexNumber { get; set; }
+
+        [Column("segment_level")]
+        public string? SegmentLevel { get; set; }
+
+        [Column("revit_segment_tag")]
+        public int? RevitSegmentTag {  get; set; }
+
+        [Column("revit_id")]
+        public string? RevitId { get; set; }
+        
+        [ForeignKey(nameof(IdCableRoute))]
+        public CableRoute? CableRoute { get; set; }
+        
+    }
+}

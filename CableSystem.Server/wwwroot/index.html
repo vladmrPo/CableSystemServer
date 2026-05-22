@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Revit Cable Manager (Offline)</title>
+    
+    <!-- Подключаем локальные стили -->
+    <link href="css/tabulator.min.css" rel="stylesheet">
+    
+    <style>
+        /* Немного красоты, чтобы таблица не прилипала к краям */
+        body { font-family: sans-serif; padding: 20px; background: #f4f4f4; }
+        .table-container { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        h1 { color: #333; }
+    </style>
+</head>
+<body>
+
+    <h1>Локальный доступ к БД: Кабельный журнал</h1>
+    
+    <div class="filters-container">
+        <div class="filter-group">
+            <label for="object-select">Объект:</label>
+            <select id="object-select">
+                <option value="">Выберите объект...</option>
+                <!-- Сюда JS подгрузит список объектов -->
+            </select>
+        </div>
+
+        <div class="filter-group" style="margin-top: 10px;">
+            <label for="project-select">Проект:</label>
+            <select id="project-select" disabled>
+                <option value="">Выберите проект...</option>
+                <!-- Сюда JS подгрузит проекты, связанные с объектом -->
+            </select>
+        </div>
+    </div>
+
+    <style>
+        .filters-container { 
+            background: #fff; 
+            padding: 15px; 
+            margin-bottom: 20px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+        }
+        .filter-group label { font-weight: bold; width: 80px; display: inline-block; }
+        select { padding: 5px; width: 250px; }
+    </style>
+
+    <div class="table-container">
+        <div id="cables-table"></div>
+    </div>
+
+    <!-- Подключаем локальный скрипт -->
+    <script src="js/tabulator.min.js"></script>
+
+    <script src="js/app.js"></script>
+
+    <!--
+    <script>
+       // Инициализация таблицы
+        var table = new Tabulator("#cables-table", {
+            height: "500px",
+            layout: "fitColumns",
+            selectable: true, // Можно выделять строки
+            columns: [
+                {title: "ID", field: "id", width: 70},
+                {title: "Проект", field: "project_name", width: 150},
+                {title: "Марка кабеля", field: "mark"},
+                {title: "Длина, м", field: "length", hozAlign: "center"},
+                {title: "Статус", field: "status", formatter: "tickCross"} 
+            ],
+        });
+
+        // Функция загрузки (вызывай её, когда сервер запущен)
+        async function fetchFromLocalServer() {
+            try {
+                const response = await fetch('http://localhost:5000/api/cables');
+                if (response.ok) {
+                    const data = await response.json();
+                    table.setData(data);
+                }
+            } catch (err) {
+                console.warn("Сервер пока не отвечает. Проверь C# приложение.");
+            }
+        }
+
+        fetchFromLocalServer();
+    </script>
+    -->
+</body>
+</html>
