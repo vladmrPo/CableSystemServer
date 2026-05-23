@@ -31,7 +31,10 @@ namespace CableSystem.Server.Models
 
         [Column("revit_id")]
         public string? RevitId { get; set; }
-        
+
+        [Column("segment_reserve_k")]
+        public decimal? SegmentReserveK { get; set; }
+
         [ForeignKey(nameof(IdCableRoute))]
         public CableRoute? CableRoute { get; set; }
         

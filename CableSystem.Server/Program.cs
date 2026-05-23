@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using CableSystem.Server.Data;
+using CableSystem.Server.Services;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,6 +24,7 @@ OptionsBuilderConfigurationExtensions.UseNpgsql(builder.Configuration.GetConnect
 // Настройка CORS (чтобы браузер не блокировал запросы)
 builder.Services.AddCors(options => options.AddPolicy("AllowAll",
     p => p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()));
+builder.Services.AddScoped<IMaterialRegistryService, MaterialRegistryService>();
 
 var app = builder.Build();
 

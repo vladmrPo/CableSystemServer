@@ -28,6 +28,9 @@ namespace CableSystem.Server.Models
         [Column("cable_length")]
         public decimal? CalculatedLength {  get; set; }
 
+        [Column("cable_reserve_k")]
+        public decimal? CableReserveK {  get; set; }
+
         public List<CableRouteSegment> Segments { get; set; } = new List<CableRouteSegment>();
 
     }

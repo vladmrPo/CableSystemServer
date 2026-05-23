@@ -40,7 +40,8 @@ namespace CableSystem.Server.Controllers
                     CableTag = r.CableTag,
                     StartRoute = r.StartRoute,
                     EndRoute = r.EndRoute,
-                    CalculatedLength = r.CalculatedLength
+                    CalculatedLength = r.CalculatedLength,
+                    CableReserveK = r.CableReserveK
                     // KReserve можно добавить в модель БД и передавать сюда
                 });
 
@@ -54,7 +55,9 @@ namespace CableSystem.Server.Controllers
                         CableTag = r.CableTag, // Нужно для логики JS (calculateTotal)
                         Length = s.Length,
                         LayingMethod = s.LayingMethod,
-                        SegmentLevel = s.SegmentLevel
+                        RevitSegmentTag = s.RevitSegmentTag,
+                        SegmentLevel = s.SegmentLevel,
+                        SegmentReserveK = s.SegmentReserveK
                     });
                 }
             }
@@ -63,6 +66,27 @@ namespace CableSystem.Server.Controllers
         }
 
         // PUT: api/cables/segment/{id}
+        [HttpPut("cables/{id}")]
+        public async Task<IActionResult> UpdateCable(int id, [FromBody] CableRouteDto dto)
+        {
+            var cable = await _context.CableRoutes.FindAsync(id);
+            if (cable == null) return NotFound();
+
+            // Обновляем только разрешенные поля
+            cable.CableTag = dto.CableTag;
+            //cable.IdCableMark = dto.IdCableMark; //!!!!!!ДОДЕЛАТЬ ПЕРЕДАЧУ
+            cable.StartRoute = dto.StartRoute;
+            cable.EndRoute = dto.EndRoute;
+            cable.CalculatedLength = dto.CalculatedLength;           
+            cable.CableReserveK = dto.CableReserveK;
+
+            await _context.SaveChangesAsync();
+            //return NoContent();
+            return Ok(cable);
+        }
+
+
+
         // Метод для сохранения изменений из таблицы (длина, способ прокладки)
         [HttpPut("segments/{id}")]
         public async Task<IActionResult> UpdateSegment(int id, [FromBody] CableRouteSegmentDto dto)
@@ -71,15 +95,63 @@ namespace CableSystem.Server.Controllers
             if (segment == null) return NotFound();
 
             // Обновляем только разрешенные поля
-            segment.Length = dto.Length;
-            segment.LayingMethod = dto.LayingMethod;
-            segment.SegmentLevel = dto.SegmentLevel;
+            if (segment.RevitId == null)
+            {
+                segment.RevitSegmentTag = dto.RevitSegmentTag;
+                segment.SegmentLevel = dto.SegmentLevel;
+                segment.Length = dto.Length;
+                segment.LayingMethod = dto.LayingMethod;
+            }
+            if(dto.SegmentReserveK >= 0)
+            segment.SegmentReserveK = dto.SegmentReserveK;
+            else
+            segment.SegmentReserveK = 0;
+            
+            
+
 
             await _context.SaveChangesAsync();
-            return NoContent();
+            //return NoContent();
+            return Ok(segment);
         }
 
+        // ГЕТТЕР НАСТРОЕК
+        [HttpGet("projects/{projectId}/settings")]
+        public async Task<IActionResult> GetSettings(int projectId)
+        {
+            // Превращаем список строк из БД в удобный словарь { "key": "value" }
+            var settings = await _context.ProjectSettings
+                .Where(s => s.IdProject == projectId)
+                .ToDictionaryAsync(s => s.KeyParameter, s => s.ValueParameter);
 
+            return Ok(settings); // Отдаст {} если настроек еще нет
+        }
+
+        // СОХРАНЕНИЕ НАСТРОЕК (UPSERT)
+        [HttpPut("projects/{projectId}/settings")]
+        public async Task<IActionResult> UpdateSetting(int projectId, [FromBody] ProjectSettingsDto dto)
+        {
+            var setting = await _context.ProjectSettings
+                .FirstOrDefaultAsync(s => s.IdProject == projectId && s.KeyParameter == dto.KeyParameter);
+
+            if (setting == null)
+            {
+                // Если в базе нет такого ключа для этого проекта — создаем
+                _context.ProjectSettings.Add(new ProjectSettings
+                {
+                    IdProject = projectId,
+                    KeyParameter = dto.KeyParameter,
+                    ValueParameter = dto.ValueParameter
+                });
+            }
+            else
+            {
+                // Если есть — просто обновляем значение
+                setting.ValueParameter = dto.ValueParameter;
+            }
+            await _context.SaveChangesAsync();
+            return Ok();
+        }
 
     }
 }

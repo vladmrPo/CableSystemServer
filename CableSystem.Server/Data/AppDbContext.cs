@@ -9,12 +9,29 @@ namespace CableSystem.Server.Data
     {
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
             // Здесь мы указываем, какие классы станут таблицами в базе
-        public DbSet<RouteSegment> RouteSegments { get; set; }
-        public DbSet<CableRouteSegment> CableRouteSegments { get; set; }
         public DbSet<CableRoute> CableRoutes { get; set; }
+        public DbSet<CableRouteSegment> CableRouteSegments { get; set; }
+        public DbSet<ProjectSettings> ProjectSettings { get; set; }
+        public DbSet<RouteSegment> RouteSegments { get; set; }
         public DbSet<WorkObject> WorkObjects { get; set; }
         public DbSet<WorkProject> WorkProjects { get; set; }
+        public DbSet<MaterialRegistry> RegistryMaterials {  get; set; }
 
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            // "HasKey" говорит: вот эти два поля вместе — уникальный идентификатор строки
+            modelBuilder.Entity<ProjectSettings>()
+                .HasKey(ps => new { ps.IdProject, ps.KeyParameter });
+
+            // Если имена в БД отличаются (например, id_project), можно уточнить маппинг:
+            modelBuilder.Entity<ProjectSettings>()
+                .Property(ps => ps.IdProject).HasColumnName("id_project");
+
+            modelBuilder.Entity<ProjectSettings>()
+                .Property(ps => ps.KeyParameter).HasColumnName("key_parameter");
+
+            base.OnModelCreating(modelBuilder);
+        }
 
     }
 }

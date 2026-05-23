@@ -19,6 +19,8 @@ namespace CableSystem.Server.DTO
                 
         public decimal? CalculatedLength { get; set; }
 
+        public decimal? CableReserveK { get; set; }
+
         //public List<CableRouteSegmentDto> Segments { get; set; } = new List<CableRouteSegmentDto>();
 
     }

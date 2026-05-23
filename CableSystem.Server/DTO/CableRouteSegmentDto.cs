@@ -17,8 +17,11 @@ namespace CableSystem.Server.DTO
         public string? LayingMethod { get; set; }
 
         //public int? IndexNumber { get; set; }
+        public int? RevitSegmentTag { get; set; }
 
         public string? SegmentLevel { get; set; }
+
+        public decimal? SegmentReserveK { get; set; }
 
     }
 }

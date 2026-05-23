@@ -88,10 +88,7 @@ namespace CableSystem.Server.Controllers
                 }
                 */
 
-
                 Console.WriteLine("--> поиск кабеля в БД");
-
-
                
                 if (existingRoute != null)
                 {
@@ -101,9 +98,9 @@ namespace CableSystem.Server.Controllers
                         Console.WriteLine("--> зашли в перезапись кабеля в БД");
 
                         var newLevels = incomingRoute.Segments
-                    .Select(s => s.SegmentLevel)
-                    .Distinct()
-                    .ToList();
+                        .Select(s => s.SegmentLevel)
+                        .Distinct()
+                        .ToList();
 
                         var segmentsToRemove = existingRoute.Segments
                         .Where(s => newLevels.Contains(s.SegmentLevel))
@@ -149,9 +146,7 @@ namespace CableSystem.Server.Controllers
                 var msg = ex.InnerException?.Message ?? ex.Message;
                 return StatusCode(500, $"Ошибка БД: {msg}");
             }
-        }         
-        
-        
+        }
         /*
         public IActionResult RecieveCableRoutes([FromBody] List<CableRoute> incomingCableRoutes)
         {
@@ -179,5 +174,76 @@ namespace CableSystem.Server.Controllers
             }            
         }
         */
+
+        //БЛОК УДАЛЕНИЯ НАЧАЛО
+               
+        // 1. Удаление всего кабеля целиком
+        [HttpDelete("cable/{id}")]
+        public async Task<IActionResult> DeleteCable(int id)
+        {
+            try
+            {
+                // Находим кабель. Segments удалятся автоматически, если в БД настроен Cascade Delete
+                var cable = await _context.CableRoutes
+                    .Include(r => r.Segments)
+                    .FirstOrDefaultAsync(r => r.Id == id);
+
+                if (cable == null) return NotFound("Кабель не найден");
+
+                _context.CableRoutes.Remove(cable);
+                await _context.SaveChangesAsync();
+
+                return Ok(new { message = $"Кабель {cable.CableTag} и его участки удалены" });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Ошибка при удалении кабеля: {ex.Message}");
+            }
+        }
+
+        // 2. Удаление отдельного сегмента (участка)
+        [HttpDelete("segment/{segmentId}")]
+        public async Task<IActionResult> DeleteSegment(int segmentId)
+        {
+            try
+            {
+                var segment = await _context.CableRouteSegments.FindAsync(segmentId);
+                if (segment == null) return NotFound("Участок не найден");
+
+                _context.CableRouteSegments.Remove(segment);
+                await _context.SaveChangesAsync();
+
+                return Ok(new { message = "Участок успешно удален" });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Ошибка при удалении участка: {ex.Message}");
+            }
+        }
+
+        // 3. Полная очистка списка (все кабели конкретного проекта)
+        [HttpDelete("project/{projectId}/clear")]
+        public async Task<IActionResult> ClearProject(int projectId)
+        {
+            try
+            {
+                var cables = _context.CableRoutes.Where(r => r.IdProject == projectId);
+
+                if (!await cables.AnyAsync())
+                    return Ok(new { message = "Список и так пуст" });
+
+                _context.CableRoutes.RemoveRange(cables);
+                await _context.SaveChangesAsync();
+
+                return Ok(new { message = $"Все данные по проекту {projectId} удалены" });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Ошибка при очистке проекта: {ex.Message}");
+            }
+        }
+
+        //БЛОК УДАЛЕНИЯ КОНЕЦ
+
     }
 }

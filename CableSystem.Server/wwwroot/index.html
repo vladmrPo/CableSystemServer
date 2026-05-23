@@ -11,7 +11,7 @@
     <style>
         /* Немного красоты, чтобы таблица не прилипала к краям */
         body { font-family: sans-serif; padding: 20px; background: #f4f4f4; }
-        .table-container { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .table-container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px;}
         h1 { color: #333; }
     </style>
 </head>
@@ -19,40 +19,186 @@
 
     <h1>Локальный доступ к БД: Кабельный журнал</h1>
     
-    <div class="filters-container">
+    <style>
+    /* Основной контейнер, который делит всё на два столбца */
+    .filters-wrapper {
+        display: flex;
+        gap: 40px; /* Отступ между столбцами */
+        align-items: flex-start;
+        font-family: sans-serif;
+        margin-bottom: 30px;
+    }
+
+    .column {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .column-title {
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: row;
+        align-items: center;      /* Выравниваем текст и поле по одной линии */
+        justify-content: flex-start;
+        gap: 5px;
+    }
+
+    /* Фиксируем ширину подписей, чтобы поля ввода стояли ровно в колонку */
+    /* Общий стиль для всех подписей */
+    .filter-group label {
+        flex-shrink: 0;
+    }
+
+    /* Ширина для меток в ЛЕВОЙ колонке (Объект, Проект) */
+    .column:first-child .filter-group label {
+        width: 70px; /* Уменьшили со 180 до 70 */
+    }
+
+    /* Ширина для меток в ПРАВОЙ колонке (Настройки) */
+    .column:last-child .filter-group label {
+        width: 180px; /* Здесь оставляем пошире */
+    }
+
+    .filter-group input, .filter-group select {
+        padding: 5px;
+        width: 200px; /* Унифицируем ширину */
+    }
+
+    #object-select, #project-select {
+        width: 200px;
+    }   
+
+    /* Специальная настройка для числового поля */
+    #globalCableK, #staple-step, #clamp-step {
+    width: 70px;
+}
+</style>
+
+
+<div class="filters-wrapper">
+    <!-- Левый столбец: Выбор -->
+    <div class="column">
         <div class="filter-group">
             <label for="object-select">Объект:</label>
             <select id="object-select">
                 <option value="">Выберите объект...</option>
-                <!-- Сюда JS подгрузит список объектов -->
             </select>
         </div>
 
-        <div class="filter-group" style="margin-top: 10px;">
+        <div class="filter-group">
             <label for="project-select">Проект:</label>
             <select id="project-select" disabled>
                 <option value="">Выберите проект...</option>
-                <!-- Сюда JS подгрузит проекты, связанные с объектом -->
             </select>
         </div>
     </div>
 
-    <style>
-        .filters-container { 
-            background: #fff; 
-            padding: 15px; 
-            margin-bottom: 20px; 
-            border-radius: 8px; 
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
-        }
-        .filter-group label { font-weight: bold; width: 80px; display: inline-block; }
-        select { padding: 5px; width: 250px; }
-    </style>
+    <!-- Кнопка вызова модального окна для создания объектов и проектов -->
+    <button id="btn-open-hierarchy" style="margin-bottom: 20px; padding: 8px 15px; cursor: pointer; background: #6c757d; color: white; border: none; border-radius: 4px;">
+        ⚙️ Настройка объектов и проектов
+    </button>
+    
+    
+    <!-- Правый столбец: Общие настройки -->
+    <div class="column">
+        <div class="column-title">Общие настройки:</div>
+        
+        <div class="filter-group">
+            <label for="globalCableK">Общий К.запаса:</label>
+            <input type="number" id="globalCableK" value="1.3" step="0.05">
+        </div>
+
+        <div class="filter-group">
+            <label>Скобы крепить через (м):</label>
+            <input type="number" id="staple-step" value="0.3" step="0.1">
+        </div>
+
+        <div class="filter-group">
+            <label>Хомуты крепить через (м):</label>
+            <input type="number" id="clamp-step" value="0.3" step="0.1">
+        </div>
+    </div>
+</div>
+
+
+    <!-- Кнопка над таблицей -->
+    <div style="margin-bottom: 15px;">
+        <button id="open-modal-btn" style="padding: 10px 20px; cursor: pointer; background: #19dd07; color: white; border: none; border-radius: 4px;">
+            ➕ Добавить новый кабель
+        </button>
+        <button id="clear-project-btn" style="padding: 10px 20px; cursor: pointer; background: #dc3545; color: white; border: none; border-radius: 4px;">
+            🗑️ Удалить журнал проекта
+        </button>
+    </div>
+
+
+
+
+    <!-- Модальное окно (скрыто по умолчанию) -->
+    <div id="cable-modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);">
+        <div style="background-color: white; margin: 10% auto; padding: 20px; border-radius: 8px; width: 400px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
+            <h2 style="margin-top: 0;">Новый кабель</h2>
+            
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <label>Маркировка:</label>
+                <input type="text" id="modal-cable-tag" placeholder="Напр: 10.К1" style="padding: 8px;">
+                
+                <label>Тип кабеля:</label>
+                <input type="text" id="modal-cable-type" placeholder="Напр: КПСнг-FRLS 1x2x0.75" style="padding: 8px;">
+                
+                <label>Откуда (Начало):</label>
+                <input type="text" id="modal-cable-start" style="padding: 8px;">
+                
+                <label>Куда (Конец):</label>
+                <input type="text" id="modal-cable-end" style="padding: 8px;">
+            </div>
+
+            <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+                <button id="close-modal-btn" style="padding: 8px 15px; cursor: pointer;">Отмена</button>
+                <button id="save-new-cable-btn" style="padding: 8px 15px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px;">Создать</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно создания проектов и объектов -->
+        <div id="hierarchy-modal" style="display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5);">
+        <div style="background: white; margin: 5% auto; padding: 25px; border-radius: 8px; width: 450px; box-shadow: 0 5px 20px rgba(0,0,0,0.3);">
+            <h2 style="margin-top: 0;">Структура БД</h2>
+            
+            <!-- Секция ОБЪЕКТ -->
+            <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin-bottom: 20px; border: 1px solid #dee2e6; display: flex; flex-direction: column; gap: 8px;">
+                <label style="font-weight: bold;">Новый Объект:</label>
+                <input type="text" id="input-obj-name" placeholder="Название (напр: ЖК Аврора)" style="padding: 6px;">
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="input-obj-code" placeholder="Шифр/Код" style="flex: 1; padding: 6px;">
+                    <input type="number" id="input-obj-year" value="2024" style="width: 80px; padding: 6px;">
+                </div>
+                <button id="btn-save-object" style="background: #28a745; color: white; border: none; padding: 8px; border-radius: 4px; cursor: pointer;">Создать объект</button>
+            </div>
+
+            <!-- Секция ПРОЕКТ -->
+            <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; border: 1px solid #dee2e6; display: flex; flex-direction: column; gap: 8px;">
+                <label style="font-weight: bold;">Новый Проект в объекте:</label>
+                <select id="modal-object-select" style="padding: 6px;"></select>
+                <input type="text" id="input-proj-discipline" placeholder="Марка (напр: ЭОМ или ПС)" style="padding: 6px;">
+                <input type="text" id="input-proj-name" placeholder="Описание (напр: Стадия П)" style="padding: 6px;">
+                <button id="btn-save-project" style="background: #007bff; color: white; border: none; padding: 8px; border-radius: 4px; cursor: pointer;">Добавить проект</button>
+            </div>
+
+            <div style="margin-top: 20px; text-align: right;">
+                <button id="btn-close-hierarchy" style="padding: 8px 15px; cursor: pointer; border: 1px solid #ccc; border-radius: 4px;">Закрыть</button>
+            </div>
+        </div>
+    </div>
 
     <div class="table-container">
         <div id="cables-table"></div>
     </div>
-
     <!-- Подключаем локальный скрипт -->
     <script src="js/tabulator.min.js"></script>
 
