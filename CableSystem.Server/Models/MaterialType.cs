@@ -6,6 +6,7 @@ namespace CableSystem.Server.Models
     [Table("material_types")]
     public class MaterialType
     {
+        [Key]
         [Column("code")]
         [MaxLength(64)]
         public string Code { get; set; }

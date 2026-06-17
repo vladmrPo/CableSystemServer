@@ -3,9 +3,10 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CableSystem.Server.Models
 {
-    [Table("material_registry")]
+    [Table("materials_registry")]
     public class MaterialRegistry
     {
+        [Key]
         [Column ("id")]
         public int Id { get; set; }
 
@@ -15,5 +16,11 @@ namespace CableSystem.Server.Models
 
         [Column("unit")]
         public int Unit { get; set; }
+
+        public CableCatalog? CableCatalog { get; set; }
+
+        public ConduitCatalog ConduitCatalog { get; set; } 
+
+        public Manufacturer Manufacturer { get; set; } 
     }
 }

@@ -9,13 +9,13 @@ namespace CableSystem.Server.Models
         public int Id { get; set; }
 
         [Column("id_project")]
-        public int ProjectId { get; set; }
+        public int? ProjectId { get; set; }
 
         [Column("id_cable")]
-        public int CableId { get; set; }
+        public int? CableId { get; set; }
 
         [Column("id_cable_segment")]
-        public int CableSegmentId { get; set; }
+        public int? CableSegmentId { get; set; }
 
         [Column("id_materials_registry")]
         public int MaterialRegistryId { get; set; }

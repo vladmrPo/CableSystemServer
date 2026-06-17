@@ -40,9 +40,10 @@ namespace CableSystem.Server.Controllers
                     CableTag = r.CableTag,
                     StartRoute = r.StartRoute,
                     EndRoute = r.EndRoute,
+                    IdAvailableMaterial = r.IdAvailableMaterial,
                     CalculatedLength = r.CalculatedLength,
                     CableReserveK = r.CableReserveK
-                    // KReserve можно добавить в модель БД и передавать сюда
+
                 });
 
                 // 2. Добавляем "строки-сегменты" сразу за родителем
@@ -77,6 +78,7 @@ namespace CableSystem.Server.Controllers
             //cable.IdCableMark = dto.IdCableMark; //!!!!!!ДОДЕЛАТЬ ПЕРЕДАЧУ
             cable.StartRoute = dto.StartRoute;
             cable.EndRoute = dto.EndRoute;
+            cable.IdAvailableMaterial = dto.IdAvailableMaterial;
             cable.CalculatedLength = dto.CalculatedLength;           
             cable.CableReserveK = dto.CableReserveK;
 

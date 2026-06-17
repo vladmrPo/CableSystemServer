@@ -1,8 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using CableSystem.Server.Data;
+using CableSystem.Server.DTO;
 using CableSystem.Server.Models;
 using CableSystem.Server.Services;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
-using CableSystem.Server.Data;
 using Microsoft.EntityFrameworkCore;
 using System.Linq;
 
@@ -19,10 +20,10 @@ namespace CableSystem.Server.Controllers
             _materialRegistryService = materialRegistryService;
         }
 
-        [HttpGet("material")]
-        public async Task<ActionResult<IEnumerable<MaterialRegistry>>> GetMaterialRegistry(string materialType)
+        [HttpGet("allMaterials")]
+        public async Task<ActionResult<IEnumerable<ProjectAvailableMaterialDto>>> GetAllMaterialRegistryAsync()
         {
-            var materials = await _materialRegistryService.GetMaterialRegistryByTypeAsync(materialType);
+            var materials = await _materialRegistryService.GetAllMaterialRegistryAsync();
             return Ok(materials);
         }
     }

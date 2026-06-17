@@ -1,9 +1,10 @@
-﻿using CableSystem.Server.Models;
+﻿using CableSystem.Server.DTO;
+using CableSystem.Server.Models;
 
 namespace CableSystem.Server.Services
 {
     public interface IMaterialRegistryService
     {
-        Task<IEnumerable<MaterialRegistry>> GetMaterialRegistryByTypeAsync(string materialType);
+        Task<IEnumerable<ProjectAvailableMaterialDto>> GetAllMaterialRegistryAsync();
     }
 }

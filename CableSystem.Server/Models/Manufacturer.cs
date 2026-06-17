@@ -9,8 +9,12 @@ namespace CableSystem.Server.Models
         [Column("id")]
         public int Id { get; set; }
 
-        [Column("Manufacturers")]
+        [Column("manufacturer")]
         [MaxLength(255)]
         public string NameManufacturer { get; set; }
+
+        public ICollection<CableCatalog> CableCatalogIC { get; set; } = new List<CableCatalog>();
+
+        public ICollection<ConduitCatalog> ConduitCatalogIC { get; set; } = new List<ConduitCatalog>();
     }
 }

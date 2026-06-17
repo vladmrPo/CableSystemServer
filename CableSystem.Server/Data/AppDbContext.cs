@@ -16,6 +16,8 @@ namespace CableSystem.Server.Data
         public DbSet<WorkObject> WorkObjects { get; set; }
         public DbSet<WorkProject> WorkProjects { get; set; }
         public DbSet<MaterialRegistry> RegistryMaterials {  get; set; }
+        public DbSet<ProjectAvailableMaterial> ProjectAvailableMaterials { get; set; }
+        public DbSet<ProjectMaterial> ProjectMaterials { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

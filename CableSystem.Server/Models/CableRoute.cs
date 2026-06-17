@@ -16,8 +16,8 @@ namespace CableSystem.Server.Models
         [Column("cable_tag")]
         public string? CableTag {  get; set; }
 
-        [Column("id_cable_mark")]
-        public int? IdCableMark { get; set; }
+        [Column("id_available_material")]
+        public int? IdAvailableMaterial { get; set; }
 
         [Column("start_route")]
         public string? StartRoute {  get; set; }
@@ -32,6 +32,9 @@ namespace CableSystem.Server.Models
         public decimal? CableReserveK {  get; set; }
 
         public List<CableRouteSegment> Segments { get; set; } = new List<CableRouteSegment>();
+
+        [ForeignKey(nameof(IdAvailableMaterial))]
+        public ProjectAvailableMaterial ? ProjectAvailableMaterial {  get; set; }
 
     }
 }

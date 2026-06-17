@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CableSystem.Server.Models
 {
@@ -24,6 +25,7 @@ namespace CableSystem.Server.Models
         public double InnerDiameterMm { get; set; }
 
         [Column("sku")]
+        [MaxLength(64)]
         public string Sku { get; set; }
 
         [Column("id_unit")]
@@ -33,6 +35,20 @@ namespace CableSystem.Server.Models
         public int IdRegistry { get; set; }
 
         [Column("material_type")]
+        [MaxLength(64)]
         public string MaterialType { get; set; }
+
+        [Column("name_material")]
+        [MaxLength(256)]
+        public string NameMaterial { get; set; }
+
+        [ForeignKey(nameof(IdRegistry))]
+        public MaterialRegistry? MaterialRegistry { get; set; }
+
+        [ForeignKey(nameof(ManufacturerId))]
+        public Manufacturer? Manufacturer { get; set; }
+
+        [ForeignKey(nameof(MaterialType))]
+        public MaterialType? NameMaterialType { get; set; }
     }
 }

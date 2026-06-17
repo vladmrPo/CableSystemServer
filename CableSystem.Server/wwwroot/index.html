@@ -83,7 +83,7 @@
 <div class="filters-wrapper">
     <!-- Левый столбец: Выбор -->
     <div class="column">
-        <div class="filter-group">
+        <div class="filter-group"> 
             <label for="object-select">Объект:</label>
             <select id="object-select">
                 <option value="">Выберите объект...</option>
@@ -98,10 +98,17 @@
         </div>
     </div>
 
-    <!-- Кнопка вызова модального окна для создания объектов и проектов -->
-    <button id="btn-open-hierarchy" style="margin-bottom: 20px; padding: 8px 15px; cursor: pointer; background: #6c757d; color: white; border: none; border-radius: 4px;">
-        ⚙️ Настройка объектов и проектов
-    </button>
+    <div class="column">
+        <!-- Кнопка вызова модального окна для создания объектов и проектов -->
+        <button id="btn-open-hierarchy" style="margin-bottom: 1px; padding: 8px 15px; cursor: pointer; background: #6c757d; color: white; border: none; border-radius: 4px;">
+            ⚙️ Настройка объектов и проектов
+        </button>
+
+        <!-- Кнопка вызова модального окна для настройки материалов проекта -->
+        <button id="btn-open-materials-project" style="margin-bottom: 1px; padding: 8px 15px; cursor: pointer; background: #6c757d; color: white; border: none; border-radius: 4px;">
+            ⚙️ Настройка материалов проекта
+        </button>
+    </div>
     
     
     <!-- Правый столбец: Общие настройки -->
@@ -196,11 +203,97 @@
         </div>
     </div>
 
+
+    <!-- Модальное окно настройки материалов проекта -->
+    <!-- Модальное окно настройки материалов проекта (ДВЕ ТАБЛИЦЫ) -->
+    <div id="materials-project-modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);">
+        <div style="background-color: #fff; margin: 3% auto; padding: 20px; border: 1px solid #888; width: 90%; max-width: 1400px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); position: relative; font-family: sans-serif;">
+            
+            <!-- Кнопка закрытия (крестик) -->
+            <span id="btn-close-materials-modal" style="position: absolute; right: 20px; top: 15px; font-size: 28px; font-weight: bold; cursor: pointer; color: #aaa;">&times;</span>
+            
+            <!-- Заголовок окна -->
+            <h2 style="margin-top: 0; margin-bottom: 20px; color: #333; border-bottom: 2px solid #007bff; padding-bottom: 10px;">
+                📦 Управление материалами проекта
+            </h2>
+            
+            <!-- БЛОК ОБЩИХ ФИЛЬТРОВ СВЕРХУ -->
+            <div style="margin-bottom: 15px; display: flex; gap: 20px; background: #f8f9fa; padding: 12px; border-radius: 6px; border: 1px solid #dee2e6;">
+                <div style="display: flex; flex-direction: column; gap: 5px;">
+                    <label style="font-weight: bold; font-size: 13px; color: #495057;">Фильтр по типу материала:</label>
+                    <select id="modal-filter-type" style="padding: 6px 12px; min-width: 220px; border-radius: 4px; border: 1px solid #ced4da;">
+                        <option value="">Все типы...</option>
+                    </select>
+                </div>
+                
+                <div style="display: flex; flex-direction: column; gap: 5px;">
+                    <label style="font-weight: bold; font-size: 13px; color: #495057;">Фильтр по производителю:</label>
+                    <select id="modal-filter-manufacturer" style="padding: 6px 12px; min-width: 220px; border-radius: 4px; border: 1px solid #ced4da;">
+                        <option value="">Все производители...</option>
+                    </select>
+                </div>
+                
+                <!-- Поле быстрого поиска по названию текста (бонус для удобства) -->
+                <div style="display: flex; flex-direction: column; gap: 5px; flex-grow: 1;">
+                    <label style="font-weight: bold; font-size: 13px; color: #495057;">Быстрый поиск по названию:</label>
+                    <input type="text" id="modal-search-name" placeholder="Введите название для поиска..." style="padding: 6px 12px; border-radius: 4px; border: 1px solid #ced4da;">
+                </div>
+            </div>
+            
+            <!-- ОСНОВНОЙ ДВУХКОЛОНОЧНЫЙ БЛОК -->
+            <div style="display: flex; gap: 15px; align-items: stretch; height: 500px;">
+                
+                <!-- ЛЕВАЯ КОЛОНКА: База данных -->
+                <div style="flex: 1; display: flex; flex-direction: column; min-width: 0;">
+                    <div style="font-weight: bold; margin-bottom: 8px; color: #495057; display: flex; justify-content: space-between;">
+                        <span>📚 Все материалы из БД</span>
+                        <span style="font-size: 12px; font-weight: normal; color: #6c757d;">выберите строки для переноса</span>
+                    </div>
+                    <div id="table-global-materials" style="flex-grow: 1; border: 1px solid #dee2e6; border-radius: 4px; overflow: hidden;"></div>
+                </div>
+                
+                <!-- ЦЕНТРАЛЬНАЯ КОЛОНКА: Кнопки переноса -->
+                <div style="display: flex; flex-direction: column; justify-content: center; gap: 15px; padding: 0 5px;">
+                    <button id="btn-transfer-to-project" title="Добавить выбранное в проект" style="padding: 12px 18px; cursor: pointer; background: #28a745; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        Добавить ➔
+                    </button>
+                    <button id="btn-transfer-from-project" title="Убрать выбранное из проекта" style="padding: 12px 18px; cursor: pointer; background: #dc3545; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        ✕ Удалить
+                    </button>
+                </div>
+                
+                <!-- ПРАВАЯ КОЛОНКА: Проект -->
+                <div style="flex: 1; display: flex; flex-direction: column; min-width: 0;">
+                    <div style="font-weight: bold; margin-bottom: 8px; color: #495057; display: flex; justify-content: space-between;">
+                        <span>📁 Материалы, доступные в проекте</span>
+                        <span style="font-size: 12px; font-weight: normal; color: #28a745;">именно этот список будет на главной</span>
+                    </div>
+                    <div id="table-project-materials" style="flex-grow: 1; border: 1px solid #dee2e6; border-radius: 4px; overflow: hidden;"></div>
+                </div>
+                
+            </div>
+            
+            <!-- НИЖНЯЯ ПАНЕЛЬ С КНОПКАМИ -->
+            <div style="margin-top: 20px; text-align: right; border-top: 1px solid #dee2e6; padding-top: 15px; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 13px; color: #6c757d;">*Изменения вступят в силу только после сохранения.</span>
+                <button id="btn-save-materials-project" style="padding: 10px 30px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.15);">
+                    💾 Сохранить и применить
+                </button>
+            </div>
+            
+        </div>
+    </div>
+
+
+
     <div class="table-container">
         <div id="cables-table"></div>
     </div>
     <!-- Подключаем локальный скрипт -->
     <script src="js/tabulator.min.js"></script>
+
+    <!-- Подключаем новый файл с логикой материалов -->
+    <script src="js/materialsProject.js"></script>
 
     <script src="js/app.js"></script>
 

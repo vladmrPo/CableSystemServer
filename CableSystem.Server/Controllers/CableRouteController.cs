@@ -19,11 +19,6 @@ namespace CableSystem.Server.Controllers
         }
 
         [HttpPost("single")]
-        /*
-        public IActionResult SyncSingleRoute(
-            [FromBody] CableRoute incomingRoute,
-            [FromQuery] string currentLevel,
-            [FromQuery] bool recoverBox = false)*/
 
         public async Task<IActionResult> SyncSingleRoute(
                 [FromBody] CableRoute incomingRoute,
@@ -41,16 +36,7 @@ namespace CableSystem.Server.Controllers
             try
             {
                 Console.WriteLine("--> Зашли в try!");
-                // 1. Сначала прописываем уровень во все входящие сегменты
-                // Чтобы в БД они ушли с правильным значением уровня
-                /*
-                foreach (var seg in incomingRoute.Segments)
-                {
-                    Console.WriteLine("--> Зашли в присваивание уровня сегментам!");
-                    seg.SegmentLevel = currentLevel;
-                }
-                Console.WriteLine("--> уровни сегментам присвоили");
-                */
+
                 // 2. Ищем кабель в БД
                 Console.WriteLine($"--> Данные из плагина: Tag={incomingRoute.CableTag}, SegmentsCount={incomingRoute.Segments?.Count}");
 
@@ -59,34 +45,6 @@ namespace CableSystem.Server.Controllers
                 var existingRoute = await _context.CableRoutes
                     .Include(r => r.Segments)
                     .FirstOrDefaultAsync(r => r.CableTag.ToLower() == incomingRoute.CableTag.ToLower() && r.IdProject == incomingRoute.IdProject);
-                /*
-                try
-                {
-                    Console.WriteLine("--> Тест модели CableRoute...");
-                    var test1 = _context.Model.FindEntityType(typeof(CableRoute));
-                    Console.WriteLine("--> CableRoute OK");
-
-                    Console.WriteLine("--> Тест модели CableRouteSegment...");
-                    var test2 = _context.Model.FindEntityType(typeof(CableRouteSegment));
-                    Console.WriteLine("--> CableRouteSegment OK");
-                    // Используем простой SQL запрос через EF, чтобы проверить вообще связь с этой таблицей
-                    var count = _context.CableRoutes.Count();
-                    Console.WriteLine($"--> В таблице сейчас записей: {count}");
-
-                    var tagToFind = incomingRoute.CableTag;
-                    //var existingRoute = _context.CableRoutes
-                    existingRoute
-                        .FirstOrDefault(r => r.CableTag == tagToFind);
-
-                    Console.WriteLine("--> Поиск завершен без ошибок");
-                    
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"--> Ошибка внутри поиска: {ex.Message}");
-                    throw; // Пробросим дальше в твой общий catch
-                }
-                */
 
                 Console.WriteLine("--> поиск кабеля в БД");
                
@@ -146,34 +104,7 @@ namespace CableSystem.Server.Controllers
                 var msg = ex.InnerException?.Message ?? ex.Message;
                 return StatusCode(500, $"Ошибка БД: {msg}");
             }
-        }
-        /*
-        public IActionResult RecieveCableRoutes([FromBody] List<CableRoute> incomingCableRoutes)
-        {
-            if(incomingCableRoutes==null||incomingCableRoutes.Count==0)
-            {
-                return BadRequest("Данные не получены");
-            }
-            Console.WriteLine($"Получено кабелей из Revit: {incomingCableRoutes.Count}");
-                        
-            try
-            {
-                // 1. Добавляем весь список в очередь на запись
-                _context.CableRoutes.AddRange(incomingCableRoutes);
-
-                // 2. Выполняем физическую запись в PostgreSQL
-                _context.SaveChanges();
-
-                Console.WriteLine($"Успешно записано в БД: {incomingCableRoutes.Count} кабелей.");
-                return Ok(new { message = "Данные успешно сохранены в базе данных!" });
-            }
-            catch (Exception ex)
-            {
-                // Если в БД не те типы данных или нет связи — упадет сюда
-                return StatusCode(500, $"Ошибка при записи в БД: {ex.Message}");
-            }            
-        }
-        */
+        }       
 
         //БЛОК УДАЛЕНИЯ НАЧАЛО
                

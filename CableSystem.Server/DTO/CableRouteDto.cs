@@ -11,7 +11,7 @@ namespace CableSystem.Server.DTO
                
         public string? CableTag { get; set; }
             
-        public int? IdCableMark { get; set; }
+        public int? IdAvailableMaterial { get; set; }
                 
         public string? StartRoute { get; set; }
                 
