@@ -58,7 +58,9 @@ namespace CableSystem.Server.Controllers
                         LayingMethod = s.LayingMethod,
                         RevitSegmentTag = s.RevitSegmentTag,
                         SegmentLevel = s.SegmentLevel,
-                        SegmentReserveK = s.SegmentReserveK
+                        SegmentReserveK = s.SegmentReserveK,
+                        RouteMaterialId = s.RouteMaterialId,
+                        FastenersRouteId = s.FastenersRouteId
                     });
                 }
             }
@@ -96,6 +98,11 @@ namespace CableSystem.Server.Controllers
             var segment = await _context.CableRouteSegments.FindAsync(id);
             if (segment == null) return NotFound();
 
+
+            //!!!!!!!Выполнить запись этих полей через серверную часть для сохранения материалов проекта, прямо от туда записать в нужную таблицу
+            //segment.RouteMaterialId = dto.RouteMaterialId;
+            //segment.FastenersRouteId = dto.FastenersRouteId;
+
             // Обновляем только разрешенные поля
             if (segment.RevitId == null)
             {
@@ -103,7 +110,9 @@ namespace CableSystem.Server.Controllers
                 segment.SegmentLevel = dto.SegmentLevel;
                 segment.Length = dto.Length;
                 segment.LayingMethod = dto.LayingMethod;
+
             }
+
             if(dto.SegmentReserveK >= 0)
             segment.SegmentReserveK = dto.SegmentReserveK;
             else

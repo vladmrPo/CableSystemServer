@@ -269,7 +269,37 @@ var table = new Tabulator("#cables-table", {
             cellEdited: function(cell) {  saveData(cell); table.redraw(true); }
         },
         {title: "Способ прокладки", field: "layingMethod", width: 150, hozAlign: "right", editor: "input"},
-        {title: "Кабеленесущая система", field: "", width: 200, hozAlign: "right", editor: "input"},
+        {title: "Кабеленесущая система", 
+            field: "conduit-select", // Укажите реальное имя поля из вашей БД/DTO участка
+            width: 200, 
+            hozAlign: "right", 
+            editor: "list", // Меняем input на list
+            editorParams: {
+                values: function(cell) {
+                // Фильтруем материалы проекта, отбирая только металлорукава/лотки
+                // Предполагаю, что в вашей базе они помечены как "tray" или "pipe"
+                const typeFilter = "tray"; 
+                
+                return currentProjectAvailableMaterials
+                    .filter(m => m.materialType === typeFilter)
+                    .map(m => {
+                    return { label: m.nameMaterial, value: m.id };
+                    });
+                }
+            },
+            /*
+            <div>Кабель: 
+                    <select class="cable-select" style="width:250px; padding:2px;">
+                        ${loadProjectAvailableMaterialsByType(data.idAvailableMaterial, "cable")}
+                    </select></div>
+            */
+            cellEdited: function(cell) {
+                // При изменении значения вызываем вашу стандартную функцию сохранения участка
+                saveData(cell); 
+                table.redraw(true); 
+            }
+        }
+        //{title: "Кабеленесущая система", field: "", width: 200, hozAlign: "right", editor: "input"},
         {title: "Крепеж", field: "", width: 200, hozAlign: "right", editor: "input"},
 
     ],
@@ -545,7 +575,7 @@ async function refreshData(projectId) {
             table.setData(data);
         }
     } catch (err) {
-        console.warn("Локальный сервер C# не отвечает. Используются демо-данные.");
+        console.warn("Локальный сервер C# не отвечает.");
     }
 }
 

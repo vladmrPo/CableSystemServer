@@ -35,6 +35,18 @@ namespace CableSystem.Server.Models
         [Column("segment_reserve_k")]
         public decimal? SegmentReserveK { get; set; }
 
+        [Column("route_material_id")]
+        public int? RouteMaterialId { get; set; }
+
+        [Column("fasteners_route_id")]
+        public int? FastenersRouteId { get; set; }
+
+        [ForeignKey(nameof(RouteMaterialId))]
+        public ProjectMaterial? ProjectMaterialRoute {  get; set; }
+
+        [ForeignKey(nameof(FastenersRouteId))]
+        public ProjectMaterial? ProjectMaterialFasteners { get; set; }
+
         [ForeignKey(nameof(IdCableRoute))]
         public CableRoute? CableRoute { get; set; }
         

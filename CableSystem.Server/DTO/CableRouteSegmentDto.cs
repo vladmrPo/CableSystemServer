@@ -23,5 +23,9 @@ namespace CableSystem.Server.DTO
 
         public decimal? SegmentReserveK { get; set; }
 
+        public int? RouteMaterialId { get; set; }
+
+        public int? FastenersRouteId { get; set; }
+
     }
 }
