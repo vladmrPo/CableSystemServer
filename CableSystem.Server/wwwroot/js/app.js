@@ -319,10 +319,12 @@ var table = new Tabulator("#cables-table", {
 
             // Вычисляем текущее "Итого"
             const CalculatedLength = calculateTotal(data.cableTag);
-
+            
+            /*
             console.log(data.idAvailableMaterial);
             console.log(data);
             console.log(currentProjectAvailableMaterials);
+            */
 
             // Создаем кастомный HTML-интерфейс внутри строки
             var container = document.createElement("div");
@@ -571,7 +573,7 @@ async function refreshData(projectId) {
     try {
         currentProjectId = projectId; // Обновляем глобальный ID
         // 1. Загружаем настройки (не ждем кабелей)
-        loadProjectSettings(projectId);
+        await loadProjectSettings(projectId);
 
         const response = await fetch(`http://localhost:5170/api/cableManager/journal/${projectId}`);
         if (response.ok) {
@@ -796,7 +798,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     
     // 3. Слушаем выбор проекта (для будущей загрузки таблицы Tabulator)
-    projectSelect.addEventListener("change", (e) => {
+    projectSelect.addEventListener("change", async (e) => {
         const projectId = e.target.value;
         if (projectId) {
             console.log("Выбран проект ID:", projectId);
@@ -806,7 +808,7 @@ document.addEventListener("DOMContentLoaded", () => {
             currentProjectId = projectId; 
             
             // 2. ВЫЗЫВАЕМ функцию загрузки данных (она у вас описана ниже в коде)
-            loadProjectAvailableMaterials();
+            await loadProjectAvailableMaterials();
             refreshData(projectId); 
         }
     });
@@ -964,18 +966,18 @@ document.getElementById("btn-save-project").onclick = async () => {
     //Загрузка допустимых кабелей для выбора его в строке кабеля
     function loadProjectAvailableMaterialsByType(idCurrentAvailableMaterial, type){
         const availableMaterials = currentProjectAvailableMaterials.filter(m => m.materialType === type);
-        console.log(idCurrentAvailableMaterial);
-        console.log(type);
-        console.log(availableMaterials);
+        //console.log(idCurrentAvailableMaterial);
+        //console.log(type);
+        //console.log(availableMaterials);
         const isNoneSelected = (!idCurrentAvailableMaterial) ? "selected" : "";
-        console.log(isNoneSelected);
+        //console.log(isNoneSelected);
         let optionsHtml = `<option value="" ${isNoneSelected}>-- Не выбран --</option>`;
 
         optionsHtml+=availableMaterials.map( m =>{
             const isSelected = (m.id == idCurrentAvailableMaterial) ? "selected" : "";
-            console.log(m.id);
-            console.log(idCurrentAvailableMaterial);
-            console.log(isSelected);
+            //console.log(m.id);
+            //console.log(idCurrentAvailableMaterial);
+            //console.log(isSelected);
             return `<option value="${m.id}" data-registry="${m.idMaterialsRegistry}" ${isSelected}>${m.nameMaterial}</option>`;
         }).join('');   
         
