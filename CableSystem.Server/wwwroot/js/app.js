@@ -300,7 +300,7 @@ var table = new Tabulator("#cables-table", {
             }
         }
         //{title: "Кабеленесущая система", field: "", width: 200, hozAlign: "right", editor: "input"},
-        {title: "Крепеж", field: "", width: 200, hozAlign: "right", editor: "input"},
+        //{title: "Крепеж", field: "", width: 200, hozAlign: "right", editor: "input"},
 
     ],
 
@@ -319,6 +319,10 @@ var table = new Tabulator("#cables-table", {
 
             // Вычисляем текущее "Итого"
             const CalculatedLength = calculateTotal(data.cableTag);
+
+            console.log(data.idAvailableMaterial);
+            console.log(data);
+            console.log(currentProjectAvailableMaterials);
 
             // Создаем кастомный HTML-интерфейс внутри строки
             var container = document.createElement("div");
@@ -960,11 +964,18 @@ document.getElementById("btn-save-project").onclick = async () => {
     //Загрузка допустимых кабелей для выбора его в строке кабеля
     function loadProjectAvailableMaterialsByType(idCurrentAvailableMaterial, type){
         const availableMaterials = currentProjectAvailableMaterials.filter(m => m.materialType === type);
+        console.log(idCurrentAvailableMaterial);
+        console.log(type);
+        console.log(availableMaterials);
         const isNoneSelected = (!idCurrentAvailableMaterial) ? "selected" : "";
+        console.log(isNoneSelected);
         let optionsHtml = `<option value="" ${isNoneSelected}>-- Не выбран --</option>`;
 
         optionsHtml+=availableMaterials.map( m =>{
-            const isSelected = (m.id == idCurrentAvailableMaterial);
+            const isSelected = (m.id == idCurrentAvailableMaterial) ? "selected" : "";
+            console.log(m.id);
+            console.log(idCurrentAvailableMaterial);
+            console.log(isSelected);
             return `<option value="${m.id}" data-registry="${m.idMaterialsRegistry}" ${isSelected}>${m.nameMaterial}</option>`;
         }).join('');   
         
