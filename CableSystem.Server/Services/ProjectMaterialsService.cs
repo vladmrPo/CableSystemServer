@@ -14,10 +14,10 @@ namespace CableSystem.Server.Services
             _context = context;
         }
 
-        public async Task<bool> SaveProjectMaterialAsync(ProjectAvailableMaterialDto dto)
+        public async Task<int> SaveProjectMaterialAsync(ProjectAvailableMaterialDto dto)
         {
             if (dto == null)
-                return false;
+                return 0;
 
             ProjectMaterial? projectMaterialValue = null;
 
@@ -30,34 +30,35 @@ namespace CableSystem.Server.Services
                     projectMaterialValue = await _context.ProjectMaterials.FindAsync(dto.IdProjectMaterial);
 
                     if (projectMaterialValue == null)
-                        return false;
+                        return 0;
 
+                    //!!!!!!!!!!!!!!!projectMaterialValue.Id = dto.IdProjectMaterial;
                     projectMaterialValue.MaterialRegistryId = dto.IdMaterialsRegistry;
                     projectMaterialValue.Quantity = dto.Quantity;
 
                 }
                 else
                 {
-                    ProjectMaterial newProjectMaterial = new ProjectMaterial();
-                    newProjectMaterial.MaterialRegistryId = dto.IdMaterialsRegistry;
-                    newProjectMaterial.Quantity = dto.Quantity;
+                    projectMaterialValue = new ProjectMaterial();
+                    projectMaterialValue.MaterialRegistryId = dto.IdMaterialsRegistry;
+                    projectMaterialValue.Quantity = dto.Quantity;
 
                     if (dto.CableSegmentId > 0)
-                        newProjectMaterial.CableSegmentId = dto.CableSegmentId;
+                        projectMaterialValue.CableSegmentId = dto.CableSegmentId;
                     else if (dto.CableId > 0)
-                        newProjectMaterial.CableId = dto.CableId;
+                        projectMaterialValue.CableId = dto.CableId;
                     else if (dto.IdProject > 0)
-                        newProjectMaterial.ProjectId = dto.IdProject;
+                        projectMaterialValue.ProjectId = dto.IdProject;
                     else
-                        return false;
+                        return 0;
 
-                    await _context.ProjectMaterials.AddAsync(newProjectMaterial);
+                    await _context.ProjectMaterials.AddAsync(projectMaterialValue);
                 }
 
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();                
 
-                return true;
+                return projectMaterialValue.Id;
 
             }
             catch

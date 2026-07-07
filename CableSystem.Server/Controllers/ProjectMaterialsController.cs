@@ -10,7 +10,6 @@ namespace CableSystem.Server.Controllers
     public class ProjectMaterialsController : ControllerBase
     {
         private readonly IProjectMaterialsService _projectMaterialsService;
-
        
         public ProjectMaterialsController(IProjectMaterialsService projectMaterialsService)
         {
@@ -25,10 +24,10 @@ namespace CableSystem.Server.Controllers
 
             try
             {
-                var success = await _projectMaterialsService.SaveProjectMaterialAsync(dto);
-                if (!success) return BadRequest("Не удалось записать материал");
+                var savedId = await _projectMaterialsService.SaveProjectMaterialAsync(dto);
+                if (!(savedId>0)) return BadRequest("Не удалось записать материал");
 
-                return Ok(new { message = "Материал успешно записан/обновлен" });
+                return Ok(new {IdProjectMaterial = savedId, message = "Материал успешно записан/обновлен" });
             }
             catch (Exception ex)
             {
@@ -36,8 +35,5 @@ namespace CableSystem.Server.Controllers
             }
 
         }
-
-
-
     }
 }

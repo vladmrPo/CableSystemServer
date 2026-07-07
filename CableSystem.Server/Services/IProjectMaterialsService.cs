@@ -4,6 +4,6 @@ namespace CableSystem.Server.Services
 {
     public interface IProjectMaterialsService
     {
-        Task<bool> SaveProjectMaterialAsync(ProjectAvailableMaterialDto dto);
+        Task<int> SaveProjectMaterialAsync(ProjectAvailableMaterialDto dto);
     }
 }

@@ -127,6 +127,8 @@ async function saveProjectMaterials(row, selectedValue){
         //const selectedMaterialId = rowElement.querySelector(".cable-select").value;
         //const totalLength = calculateTotal(rowData.cableTag);
 
+
+        //!!!idProjectMaterial - нет в DTO при загрузке в таблицу: исправить БД, models, DTO и пр. !!!
         const projectMaterialDto= {
             id: 0,
             idProject: parseInt(rowData.idProject) || null,
@@ -137,7 +139,8 @@ async function saveProjectMaterials(row, selectedValue){
             nameManufacturer: null,
             parameterMaterial: "{}",
             cableId: null,
-            cableSegmentId: null
+            cableSegmentId: null,
+            quantity: 0
 
         };
         
@@ -162,9 +165,12 @@ async function saveProjectMaterials(row, selectedValue){
         });
 
         if(response.ok){
+            const result = await response.json();
+            if(result.idProjectMaterial)
+                await row.update({idProjectMaterial: result.idProjectMaterial});
             console.log("Материал успешно занесен в БД")
         } else{
-            console.error("Сервер не мсог сохраниь материал");
+            console.error("Сервер не смог сохраниь материал");
         }        
     } catch (err){
         console.error("Ошибка сети при сохранении материала:", err);
@@ -537,7 +543,7 @@ var table = new Tabulator("#cables-table", {
                 await row.update({ idAvailableMaterial: materialId }); 
                 
                 // Передаем строку на сохранение в твою стандартную функцию saveData
-                saveProjectMaterials(row, registryId);
+                await saveProjectMaterials(row, registryId);
                 saveData(row.getCells()[0]);
                 
                 // Перерисовываем таблицу для обновления итогов длины или марок

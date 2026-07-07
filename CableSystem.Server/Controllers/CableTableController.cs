@@ -41,6 +41,7 @@ namespace CableSystem.Server.Controllers
                     StartRoute = r.StartRoute,
                     EndRoute = r.EndRoute,
                     IdAvailableMaterial = r.IdAvailableMaterial,
+                    IdProjectMaterial = r.IdProjectMaterialCable,
                     CalculatedLength = r.CalculatedLength,
                     CableReserveK = r.CableReserveK
 
@@ -81,6 +82,7 @@ namespace CableSystem.Server.Controllers
             cable.StartRoute = dto.StartRoute;
             cable.EndRoute = dto.EndRoute;
             cable.IdAvailableMaterial = dto.IdAvailableMaterial;
+            cable.IdProjectMaterialCable = dto.IdProjectMaterial;
             cable.CalculatedLength = dto.CalculatedLength;           
             cable.CableReserveK = dto.CableReserveK;
 

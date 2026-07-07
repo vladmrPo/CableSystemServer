@@ -19,6 +19,9 @@ namespace CableSystem.Server.Models
         [Column("id_available_material")]
         public int? IdAvailableMaterial { get; set; }
 
+        [Column("id_project_material_cable")]
+        public int? IdProjectMaterialCable { get; set; }
+
         [Column("start_route")]
         public string? StartRoute {  get; set; }
 
@@ -35,6 +38,9 @@ namespace CableSystem.Server.Models
 
         [ForeignKey(nameof(IdAvailableMaterial))]
         public ProjectAvailableMaterial ? ProjectAvailableMaterial {  get; set; }
+
+        [ForeignKey(nameof(IdProjectMaterialCable))]
+        public ProjectMaterial ? ProjectMaterial { get; set; }
 
     }
 }
