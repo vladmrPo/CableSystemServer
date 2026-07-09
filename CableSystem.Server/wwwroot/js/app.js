@@ -130,16 +130,18 @@ async function saveProjectMaterials(row, selectedValue){
 
         //!!!idProjectMaterial - нет в DTO при загрузке в таблицу: исправить БД, models, DTO и пр. !!!
         const projectMaterialDto= {
-            id: 0,
+            //id: 0,
             idProject: parseInt(rowData.idProject) || null,
             idMaterialsRegistry: parseInt(selectedValue),
             materialType: rowData.materialType,
             idProjectMaterial: parseInt(rowData.idProjectMaterial) || 0,
-            nameMaterial: null,
-            nameManufacturer: null,
+            //nameMaterial: null,
+            //nameManufacturer: null,
             parameterMaterial: "{}",
             cableId: null,
             cableSegmentId: null,
+            routeMaterialId: null,
+            fastenersRouteId: null,
             quantity: 0
 
         };
@@ -150,12 +152,14 @@ async function saveProjectMaterials(row, selectedValue){
             //projectMaterialDto.cableSegmentId = null ;            
             projectMaterialDto.quantity = calculateTotal(rowData.cableTag);        
         }
-
+ //ДОДЕЛАТЬ ФУНКЦИЮ, НАДО ПЕРЕДАВАТЬ В ПАРАМЕТР ВЫЗОВА ФУНКЦИИ НАЗВАНИЕ ИЗМЕНЯЕМОЙ ЯЧЕЙКИ И ВНУТРИ ИФА УЖЕ ТУТ ДЕЛАТЬ НЕСКОЛЬКО УСЛОВИЙ
         if(rowData.type==="segment"){                   
             //projectMaterialDto.cableId = parseInt(rowData.cableId) || 0;
             projectMaterialDto.cableSegmentId = parseInt(rowData.id) ;  
             projectMaterialDto.idProject = null;          
-            projectMaterialDto.quantity = rowData.length;        
+            projectMaterialDto.quantity = rowData.length;
+            projectMaterialDto.routeMaterialId = parseInt(rowData.routeMaterialId);
+            projectMaterialDto.fastenersRouteId = parseInt(rowData.fastenersRouteId);        
         }
 
         const response = await fetch("http://localhost:5170/api/projectMaterials/saveSingle", {
@@ -276,22 +280,73 @@ var table = new Tabulator("#cables-table", {
         },
         {title: "Способ прокладки", field: "layingMethod", width: 150, hozAlign: "right", editor: "input"},
         {title: "Кабеленесущая система", 
-            field: "conduit-select", // Укажите реальное имя поля из вашей БД/DTO участка
+            field: "routeMaterialId", // Укажите реальное имя поля из вашей БД/DTO участка
             width: 200, 
             hozAlign: "right", 
+            headerSort: false,
+            formatter: function(cell){
+                const data = cell.getData();
+
+                if(data.materialType == "cable")
+                    return;
+
+                return `
+                    <select class="conduit-select" style="width: 100%; padding: 2px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit;">
+                    ${loadProjectAvailableMaterialsByType(data.idAvailableMaterial, "conduit")}
+                    </select>
+                    `
+            },
+            cellClick: async function(e, cell) {
+                const select = e.target.closest('.conduit-select');
+                if(!select) return;
+
+                if(!select.dataset.listened) {
+                    select.dataset.listened = "true";
+
+                    select.addEventListener('change', async function() {
+                       const selectValue = select.value;
+                       const row = cell.getRow(); 
+
+                       cell.setValue(selectValue, false);
+
+                        await saveProjectMaterials(row, selectValue);
+                        await saveData(cell); 
+                        cell.getTable().redraw(true); 
+                    })
+                }
+
+                
+                
+               // if(data.materialType == "cable")
+               //     return;
+               
+            }
+
+
+            /*
             editor: "list", // Меняем input на list
             editorParams: {
+
+                /*
+                values: function(cell){
+                    const data = cell.getRow().getData();
+                    loadProjectAvailableMaterialsByType(data.idAvailableMaterial, "conduit")
+                }
+                   * /
+                
                 values: function(cell) {
                 // Фильтруем материалы проекта, отбирая только металлорукава/лотки
                 // Предполагаю, что в вашей базе они помечены как "tray" или "pipe"
-                const typeFilter = "tray"; 
-                
+                const typeFilter = "conduit"; 
+                console.log("доступные материалы", currentProjectAvailableMaterials);
                 return currentProjectAvailableMaterials
                     .filter(m => m.materialType === typeFilter)
                     .map(m => {
                     return { label: m.nameMaterial, value: m.id };
                     });
                 }
+                */
+                
             },
             /*
             <div>Кабель: 
@@ -299,12 +354,14 @@ var table = new Tabulator("#cables-table", {
                         ${loadProjectAvailableMaterialsByType(data.idAvailableMaterial, "cable")}
                     </select></div>
             */
+            /*
             cellEdited: function(cell) {
                 // При изменении значения вызываем вашу стандартную функцию сохранения участка
                 saveData(cell); 
                 table.redraw(true); 
             }
         }
+        */
         //{title: "Кабеленесущая система", field: "", width: 200, hozAlign: "right", editor: "input"},
         //{title: "Крепеж", field: "", width: 200, hozAlign: "right", editor: "input"},
 
@@ -313,6 +370,7 @@ var table = new Tabulator("#cables-table", {
     // Форматирование строк (главная магия здесь)
     rowFormatter: function(row) {
         var data = row.getData();
+
 
         if (data.type === "cable") {
             const el = row.getElement();
@@ -542,7 +600,7 @@ var table = new Tabulator("#cables-table", {
                 // Обновляем ID материала в объекте строки Tabulator
                 await row.update({ idAvailableMaterial: materialId }); 
                 
-                // Передаем строку на сохранение в твою стандартную функцию saveData
+                // Передаем строку на сохранение в стандартную функцию saveData
                 await saveProjectMaterials(row, registryId);
                 saveData(row.getCells()[0]);
                 

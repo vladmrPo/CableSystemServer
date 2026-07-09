@@ -44,7 +44,6 @@ namespace CableSystem.Server.Controllers
                     IdProjectMaterial = r.IdProjectMaterialCable,
                     CalculatedLength = r.CalculatedLength,
                     CableReserveK = r.CableReserveK
-
                 });
 
                 // 2. Добавляем "строки-сегменты" сразу за родителем
@@ -115,10 +114,14 @@ namespace CableSystem.Server.Controllers
 
             }
 
+            segment.RouteMaterialId = dto.RouteMaterialId;
+            segment.FastenersRouteId = dto.FastenersRouteId;
             if(dto.SegmentReserveK >= 0)
             segment.SegmentReserveK = dto.SegmentReserveK;
             else
             segment.SegmentReserveK = 0;
+
+
             
             
 
