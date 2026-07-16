@@ -124,12 +124,7 @@ namespace CableSystem.Server.Controllers
             segment.SegmentReserveK = dto.SegmentReserveK;
             else
             segment.SegmentReserveK = 0;
-
-
-            
-            
-
-
+        
             await _context.SaveChangesAsync();
             //return NoContent();
             return Ok(segment);

@@ -28,6 +28,8 @@ async function saveData(cell, fieldName) {
     if (data.segmentReserveK === "" || data.segmentReserveK === null || isNaN(data.segmentReserveK)) {
         data.segmentReserveK = 0;
     }
+   
+
 
     if (data.type === "cable") {
         try {
@@ -61,9 +63,15 @@ async function saveData(cell, fieldName) {
 
     if (data.type === "segment") {
         try {
-            if(fieldName==="routeMaterialId")
+            if(fieldName==="routeMaterialId"){
+
+                if (data.idAvailableMaterialRoute === "" || isNaN(data.idAvailableMaterialRoute)) {
+                    data.idAvailableMaterialRoute = null;
+                    }
+
                 data.routeMaterialId=data.idProjectMaterial;
                 data.projectAvailableRouteMaterialId = data.idAvailableMaterialRoute;
+            }
 
             const response = await fetch(`http://localhost:5170/api/cableManager/segments/${data.id}`, {
                 method: "PUT",
@@ -310,9 +318,11 @@ var table = new Tabulator("#cables-table", {
                 select.style.cssText = "width: 100%; padding: 2px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit;";
 
                 select.innerHTML = loadProjectAvailableMaterialsByType(data.projectAvailableRouteMaterialId, "conduit");
+                //select.innerHTML = loadProjectAvailableMaterialsByType(cell.getValue(), "conduit");
 
                 select.addEventListener('change', async function() {
                     const selectValue = select.value;
+                    const materialId = selectValue ? parseInt(selectValue) : null;
                     const row = cell.getRow(); 
 
                     cell.setValue(selectValue, false);
@@ -321,6 +331,15 @@ var table = new Tabulator("#cables-table", {
                     const tempRegistryId = selectedOption.getAttribute("data-registry");
                     const registryId = tempRegistryId ? parseInt(tempRegistryId) : null;
 
+/*
+ container.querySelector('.cable-select').addEventListener('change', async (e) => {
+                // Получаем ID материала. Если выбран пустой пункт, записываем null
+                const selectedValue = e.target.value;
+                const materialId = selectedValue ? parseInt(selectedValue) : null;
+
+*/
+                     // Обновляем ID материала в объекте строки Tabulator
+                    await row.update({ projectAvailableRouteMaterialId: materialId }); 
                     
                     await saveProjectMaterials(row, registryId, "routeMaterialId");
                     
