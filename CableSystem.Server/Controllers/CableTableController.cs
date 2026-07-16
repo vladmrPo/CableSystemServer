@@ -60,7 +60,9 @@ namespace CableSystem.Server.Controllers
                         SegmentLevel = s.SegmentLevel,
                         SegmentReserveK = s.SegmentReserveK,
                         RouteMaterialId = s.RouteMaterialId,
-                        FastenersRouteId = s.FastenersRouteId
+                        FastenersRouteId = s.FastenersRouteId,
+                        ProjectAvailableRouteMaterialId = s.ProjectAvailableRouteMaterialId,
+                        ProjectAvailableFastenersRouteId = s.ProjectAvailableFastenersRouteId
                     });
                 }
             }
@@ -116,6 +118,8 @@ namespace CableSystem.Server.Controllers
 
             segment.RouteMaterialId = dto.RouteMaterialId;
             segment.FastenersRouteId = dto.FastenersRouteId;
+            segment.ProjectAvailableRouteMaterialId = dto.ProjectAvailableRouteMaterialId;
+            segment.ProjectAvailableFastenersRouteId = dto.ProjectAvailableFastenersRouteId;
             if(dto.SegmentReserveK >= 0)
             segment.SegmentReserveK = dto.SegmentReserveK;
             else

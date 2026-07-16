@@ -27,5 +27,10 @@ namespace CableSystem.Server.DTO
 
         public int? FastenersRouteId { get; set; }
 
+        public int? ProjectAvailableRouteMaterialId { get; set; }
+
+        public int? ProjectAvailableFastenersRouteId { get; set; }
+
+
     }
 }

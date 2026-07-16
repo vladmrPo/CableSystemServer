@@ -38,14 +38,26 @@ namespace CableSystem.Server.Models
         [Column("route_material_id")]
         public int? RouteMaterialId { get; set; }
 
+        [Column("project_available_route_material_id")]
+        public int? ProjectAvailableRouteMaterialId { get; set; }
+
         [Column("fasteners_route_id")]
         public int? FastenersRouteId { get; set; }
+
+        [Column("project_available_fasteners_route_id")]
+        public int? ProjectAvailableFastenersRouteId { get; set; }
 
         [ForeignKey(nameof(RouteMaterialId))]
         public ProjectMaterial? ProjectMaterialRoute {  get; set; }
 
         [ForeignKey(nameof(FastenersRouteId))]
         public ProjectMaterial? ProjectMaterialFasteners { get; set; }
+
+        [ForeignKey(nameof(ProjectAvailableRouteMaterialId))]
+        public ProjectAvailableMaterial? ProjectAvailableRouteMaterial { get; set; }
+
+        [ForeignKey(nameof(ProjectAvailableFastenersRouteId))]
+        public ProjectAvailableMaterial? ProjectAvailableFastenersRoute{ get; set; }
 
         [ForeignKey(nameof(IdCableRoute))]
         public CableRoute? CableRoute { get; set; }

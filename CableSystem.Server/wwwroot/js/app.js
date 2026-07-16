@@ -21,7 +21,7 @@ document.getElementById("globalCableK").addEventListener("input", () => {
     table.redraw(true); 
 });
 // Функция сохранения 2026.05.05
-async function saveData(cell) {
+async function saveData(cell, fieldName) {
     const row = cell.getRow();
     const data = row.getData();
     // ПРОВЕРКА: если поле пустое, подменяем его на 0 перед отправкой
@@ -61,6 +61,10 @@ async function saveData(cell) {
 
     if (data.type === "segment") {
         try {
+            if(fieldName==="routeMaterialId")
+                data.routeMaterialId=data.idProjectMaterial;
+                data.projectAvailableRouteMaterialId = data.idAvailableMaterialRoute;
+
             const response = await fetch(`http://localhost:5170/api/cableManager/segments/${data.id}`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
@@ -107,7 +111,7 @@ async function saveData(cell) {
 
 //Функция сохранения материалов проекта
 //saveProjectMaterials(data.id, selectedValue)
-async function saveProjectMaterials(row, selectedValue){
+async function saveProjectMaterials(row, selectedValue, fieldName){
     console.log(`Зашли в async function saveProjectMaterials(element)`);
     try{
         //const rowElement = element.closest(".tabulator-row");
@@ -129,7 +133,7 @@ async function saveProjectMaterials(row, selectedValue){
 
 
         //!!!idProjectMaterial - нет в DTO при загрузке в таблицу: исправить БД, models, DTO и пр. !!!
-        const projectMaterialDto= {
+        const projectMaterialDto= {            
             //id: 0,
             idProject: parseInt(rowData.idProject) || null,
             idMaterialsRegistry: parseInt(selectedValue),
@@ -140,11 +144,12 @@ async function saveProjectMaterials(row, selectedValue){
             parameterMaterial: "{}",
             cableId: null,
             cableSegmentId: null,
-            routeMaterialId: null,
+            routeMaterialId: parseInt(rowData.routeMaterialId) || 0,
             fastenersRouteId: null,
             quantity: 0
 
         };
+        console.log(`сформировали projectMaterialDto`);
         
         if(rowData.type==="cable"){            
             projectMaterialDto.cableId = parseInt(rowData.id) ;
@@ -153,13 +158,22 @@ async function saveProjectMaterials(row, selectedValue){
             projectMaterialDto.quantity = calculateTotal(rowData.cableTag);        
         }
  //ДОДЕЛАТЬ ФУНКЦИЮ, НАДО ПЕРЕДАВАТЬ В ПАРАМЕТР ВЫЗОВА ФУНКЦИИ НАЗВАНИЕ ИЗМЕНЯЕМОЙ ЯЧЕЙКИ И ВНУТРИ ИФА УЖЕ ТУТ ДЕЛАТЬ НЕСКОЛЬКО УСЛОВИЙ
-        if(rowData.type==="segment"){                   
+        if(rowData.type==="segment"){  
+            console.log(`Зашли в if(rowData.type==="segment")`);                 
             //projectMaterialDto.cableId = parseInt(rowData.cableId) || 0;
             projectMaterialDto.cableSegmentId = parseInt(rowData.id) ;  
             projectMaterialDto.idProject = null;          
             projectMaterialDto.quantity = rowData.length;
-            projectMaterialDto.routeMaterialId = parseInt(rowData.routeMaterialId);
-            projectMaterialDto.fastenersRouteId = parseInt(rowData.fastenersRouteId);        
+            if(fieldName==="routeMaterialId")
+            {
+                projectMaterialDto.idProjectMaterial = projectMaterialDto.routeMaterialId;
+                //projectMaterialDto.projectAvailableRouteMaterialId = projectMaterialDto.idProjectMaterial;
+            }
+            if(fieldName==="fastenersRouteId")
+            {
+                projectMaterialDto.idProjectMaterial = projectMaterialDto.fastenersRouteId;        
+                //projectMaterialDto.projectAvailableFastenersRouteId = projectMaterialDto.idProjectMaterial;
+            }
         }
 
         const response = await fetch("http://localhost:5170/api/projectMaterials/saveSingle", {
@@ -280,10 +294,48 @@ var table = new Tabulator("#cables-table", {
         },
         {title: "Способ прокладки", field: "layingMethod", width: 150, hozAlign: "right", editor: "input"},
         {title: "Кабеленесущая система", 
-            field: "routeMaterialId", // Укажите реальное имя поля из вашей БД/DTO участка
-            width: 200, 
+            field: "idAvailableMaterialRoute", // Укажите реальное имя поля из вашей БД/DTO участка
+            width: 250, 
             hozAlign: "right", 
             headerSort: false,
+            
+              formatter: function(cell){
+                const data = cell.getData();
+
+                if(data.materialType == "cable")
+                    return;
+
+                const select = document.createElement("select");
+                select.className = "conduit-select";
+                select.style.cssText = "width: 100%; padding: 2px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit;";
+
+                select.innerHTML = loadProjectAvailableMaterialsByType(data.projectAvailableRouteMaterialId, "conduit");
+
+                select.addEventListener('change', async function() {
+                    const selectValue = select.value;
+                    const row = cell.getRow(); 
+
+                    cell.setValue(selectValue, false);
+
+                    const selectedOption = select.options[select.selectedIndex];
+                    const tempRegistryId = selectedOption.getAttribute("data-registry");
+                    const registryId = tempRegistryId ? parseInt(tempRegistryId) : null;
+
+                    
+                    await saveProjectMaterials(row, registryId, "routeMaterialId");
+                    
+                    await saveData(cell, "routeMaterialId"); 
+
+                    });
+
+                    // Возвращаем сам DOM-элемент, Tabulator умеет работать с ними напрямую
+                    return select;
+
+            },
+
+
+
+            /*
             formatter: function(cell){
                 const data = cell.getData();
 
@@ -292,10 +344,11 @@ var table = new Tabulator("#cables-table", {
 
                 return `
                     <select class="conduit-select" style="width: 100%; padding: 2px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit;">
-                    ${loadProjectAvailableMaterialsByType(data.idAvailableMaterial, "conduit")}
+                    ${loadProjectAvailableMaterialsByType(data.projectAvailableRouteMaterialId, "conduit")} 
                     </select>
                     `
             },
+
             cellClick: async function(e, cell) {
                 const select = e.target.closest('.conduit-select');
                 if(!select) return;
@@ -309,61 +362,19 @@ var table = new Tabulator("#cables-table", {
 
                        cell.setValue(selectValue, false);
 
-                        await saveProjectMaterials(row, selectValue);
-                        await saveData(cell); 
+                        const selectedOption = select.options[select.selectedIndex];
+                        const tempRegistryId = selectedOption.getAttribute("data-registry");
+                        const registryId = tempRegistryId ? parseInt(tempRegistryId): null;
+
+                        await saveProjectMaterials(row, registryId, "routeMaterialId");
+                        await saveData(cell, "routeMaterialId"); 
                         cell.getTable().redraw(true); 
                     })
                 }
-
-                
-                
-               // if(data.materialType == "cable")
-               //     return;
-               
             }
-
-
-            /*
-            editor: "list", // Меняем input на list
-            editorParams: {
-
-                /*
-                values: function(cell){
-                    const data = cell.getRow().getData();
-                    loadProjectAvailableMaterialsByType(data.idAvailableMaterial, "conduit")
-                }
-                   * /
-                
-                values: function(cell) {
-                // Фильтруем материалы проекта, отбирая только металлорукава/лотки
-                // Предполагаю, что в вашей базе они помечены как "tray" или "pipe"
-                const typeFilter = "conduit"; 
-                console.log("доступные материалы", currentProjectAvailableMaterials);
-                return currentProjectAvailableMaterials
-                    .filter(m => m.materialType === typeFilter)
-                    .map(m => {
-                    return { label: m.nameMaterial, value: m.id };
-                    });
-                }
-                */
-                
-            },
-            /*
-            <div>Кабель: 
-                    <select class="cable-select" style="width:250px; padding:2px;">
-                        ${loadProjectAvailableMaterialsByType(data.idAvailableMaterial, "cable")}
-                    </select></div>
             */
-            /*
-            cellEdited: function(cell) {
-                // При изменении значения вызываем вашу стандартную функцию сохранения участка
-                saveData(cell); 
-                table.redraw(true); 
-            }
-        }
-        */
-        //{title: "Кабеленесущая система", field: "", width: 200, hozAlign: "right", editor: "input"},
-        //{title: "Крепеж", field: "", width: 200, hozAlign: "right", editor: "input"},
+                
+        },            
 
     ],
 
@@ -601,7 +612,7 @@ var table = new Tabulator("#cables-table", {
                 await row.update({ idAvailableMaterial: materialId }); 
                 
                 // Передаем строку на сохранение в стандартную функцию saveData
-                await saveProjectMaterials(row, registryId);
+                await saveProjectMaterials(row, registryId, "cableMaterialId");
                 saveData(row.getCells()[0]);
                 
                 // Перерисовываем таблицу для обновления итогов длины или марок
