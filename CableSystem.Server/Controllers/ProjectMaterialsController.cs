@@ -35,5 +35,21 @@ namespace CableSystem.Server.Controllers
             }
 
         }
+
+        [HttpDelete("deleteSingle/{id}")]
+        public async Task<IActionResult> DeleteProjectMaterial(int id)
+        {
+            try
+            {
+                var deletedId = await _projectMaterialsService.DeleteProjectMaterialAsync(id);
+                if (!(deletedId > 0)) return BadRequest("Не удалось удалить материал");
+
+                return Ok(new { message = "Материал успешно удален" });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Внутренняя ошибка сервера при удалении: {ex.Message}");
+            }
+        }
     }
 }

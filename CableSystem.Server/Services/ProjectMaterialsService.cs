@@ -1,6 +1,7 @@
 ﻿using CableSystem.Server.Data;
 using CableSystem.Server.DTO;
 using CableSystem.Server.Models;
+using Microsoft.EntityFrameworkCore;
 //using CableSystem.Server.Services;
 
 namespace CableSystem.Server.Services
@@ -65,12 +66,59 @@ namespace CableSystem.Server.Services
             {
                 await transaction.RollbackAsync();
                 throw;
+            }    
+        }
+
+        public async Task<int> DeleteProjectMaterialAsync(int id)
+        {            
+            ProjectMaterial? projectMaterialValue = null;
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                if (id > 0)
+                {
+                    projectMaterialValue = await _context.ProjectMaterials.FindAsync(id);
+
+                    if (projectMaterialValue == null)
+                        return 0; 
+                    
+                    if(projectMaterialValue.CableId!=null)
+                    {
+                        try
+                        {
+                            int? cableId = projectMaterialValue.CableId;
+                            var cableValue = await _context.CableRoutes
+                                .FirstOrDefaultAsync(c => c.Id == cableId);
+                            cableValue.IdProjectMaterialCable = null;
+                            await _context.SaveChangesAsync();
+
+                        }
+                        catch
+                        {
+                            await transaction.RollbackAsync();
+                            return 0;
+                        }
+                    }
+                }
+                else
+                {
+                    return 0;
+                }
+
+                _context.ProjectMaterials.Remove(projectMaterialValue);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return projectMaterialValue.Id;
+
             }
-
-            
-
-
-
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }            
         }
 
     }

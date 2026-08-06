@@ -122,20 +122,43 @@ async function saveData(cell, fieldName) {
 async function saveProjectMaterials(row, selectedValue, fieldName){
     console.log(`Зашли в async function saveProjectMaterials(element)`);
     try{
-        //const rowElement = element.closest(".tabulator-row");
-        //console.log(`Выполнили const rowElement = element.closest(".tabulator-row");)`);
-        //if(!rowElement) return;
-        //console.log(`Выполнили if(!rowElement) return;`);
-        
-        //const row = table.getRow(rowElement);
 
         const rowData = row.getData();
 
-        if(!selectedValue){
-            console.warn("Материал не выбран (пустое значение), отмена сохранения.");
-            return;
-        }
+       if(!selectedValue){
+            let idProjectMaterial = 0;
 
+            if(fieldName==="cableMaterialId")
+                idProjectMaterial = parseInt(rowData.idProjectMaterial);
+           
+            if(fieldName==="routeMaterialId")
+                idProjectMaterial = parseInt(rowData.routeMaterialId); 
+
+            if(fieldName==="fastenersRouteId")
+                idProjectMaterial = parseInt(rowData.fastenersRouteId);  
+
+            console.warn("Материал не выбран. Строку материала проекта удаляем из БД, начало алгоритма");
+
+            const response = await fetch(`http://localhost:5170/api/projectMaterials/deleteSingle/${idProjectMaterial}`, {
+            method: "DELETE",
+            headers: {"Content-Type": "application/json"},
+            //body: JSON.stringify(idProjectMaterial)
+            });
+
+            if(response.ok){
+                //const result = await response.json();
+                //if(result.idProjectMaterial)
+                await row.update({
+                    idProjectMaterial: null,
+                    [fieldName]: null
+                });
+                console.log("Материал успешно удален из БД")
+            } else{
+                console.error("Сервер не смог удалить материал");
+            }  
+            return;     
+        }            
+       
         //const selectedMaterialId = rowElement.querySelector(".cable-select").value;
         //const totalLength = calculateTotal(rowData.cableTag);
 
@@ -170,12 +193,13 @@ async function saveProjectMaterials(row, selectedValue, fieldName){
             console.log(`Зашли в if(rowData.type==="segment")`);                 
             //projectMaterialDto.cableId = parseInt(rowData.cableId) || 0;
             projectMaterialDto.cableSegmentId = parseInt(rowData.id) ;  
-            projectMaterialDto.idProject = null;          
-            projectMaterialDto.quantity = rowData.length;
+            projectMaterialDto.idProject = null;       
+            
             if(fieldName==="routeMaterialId")
             {
                 projectMaterialDto.idProjectMaterial = projectMaterialDto.routeMaterialId;
-                //projectMaterialDto.projectAvailableRouteMaterialId = projectMaterialDto.idProjectMaterial;
+                projectMaterialDto.quantity = calculateSegmentMaterialLength(rowData.id);
+               
             }
             if(fieldName==="fastenersRouteId")
             {
@@ -239,6 +263,36 @@ function calculateTotal(cableTag) {
     return totalSum.toFixed(2);
 }
 
+//!!!!!!! ДОДЕЛАТЬ ФУНК-Л ПОДСЧЕТА ДЛИНЫ МЕТАЛКИ С УЧЕТОТ КОЭФИЦИЕНТОВ (ПОСЛЕДНИЙ КУСОК: item => ...)
+function calculateSegmentMaterialLength(segmentId){
+    const rows = table.getData();
+    // 1. Глобальный уровень (из шапки HTML)
+    const globalCableK = parseFloat(document.getElementById("globalCableK").value) || 1.0;
+    
+    // 2. ищем строку сегмента в данных таблицы
+    const segmentRow = rows.find(item => item.type === "segment" && item.id === segmentId);
+
+    //3 поиск кабеля, к котором относится данный сегмент
+    const cableRow = rows.find(item => item.type === "cable" && item.cableTag === segmentRow.cableTag);
+    
+    // Определяем "базовый" коэффициент для сегмента (кабеля или глобальный)
+    let baseCableK = globalCableK;
+    if (cableRow && cableRow.cableReserveK > 0) {
+        baseCableK = parseFloat(cableRow.cableReserveK);
+    }
+
+    let lengthSegmentMaterial = 0;
+        
+    const len = parseFloat(segmentRow.length) || 0;        
+    
+    const segmentK = parseFloat(segmentRow.segmentReserveK);
+    const finalK = (segmentK > 0) ? segmentK : baseCableK;
+    
+    lengthSegmentMaterial = len * finalK;
+    
+    return lengthSegmentMaterial.toFixed(2);
+} 
+
 // 3. Инициализация таблицы Tabulator
 var table = new Tabulator("#cables-table", {
     //data: cableData, // Загружаем данные
@@ -298,7 +352,14 @@ var table = new Tabulator("#cables-table", {
         },
         {title: "Коэф.", field: "segmentReserveK", width: 80, hozAlign: "center", 
             editor: "number", editorParams: {step: 0.01},
-            cellEdited: function(cell) {  saveData(cell); table.redraw(true); }
+            cellEdited: 
+            function(cell) { 
+                const data = cell.getRow().getData();
+                const rowData = cell.getRow(); 
+                saveData(cell); 
+                saveProjectMaterials(rowData, data.projectAvailableRouteMaterialId, "routeMaterialId");
+                table.redraw(true); 
+            }
         },
         {title: "Способ прокладки", field: "layingMethod", width: 150, hozAlign: "right", editor: "input"},
         {title: "Кабеленесущая система", 
@@ -331,13 +392,6 @@ var table = new Tabulator("#cables-table", {
                     const tempRegistryId = selectedOption.getAttribute("data-registry");
                     const registryId = tempRegistryId ? parseInt(tempRegistryId) : null;
 
-/*
- container.querySelector('.cable-select').addEventListener('change', async (e) => {
-                // Получаем ID материала. Если выбран пустой пункт, записываем null
-                const selectedValue = e.target.value;
-                const materialId = selectedValue ? parseInt(selectedValue) : null;
-
-*/
                      // Обновляем ID материала в объекте строки Tabulator
                     await row.update({ projectAvailableRouteMaterialId: materialId }); 
                     
@@ -350,49 +404,7 @@ var table = new Tabulator("#cables-table", {
                     // Возвращаем сам DOM-элемент, Tabulator умеет работать с ними напрямую
                     return select;
 
-            },
-
-
-
-            /*
-            formatter: function(cell){
-                const data = cell.getData();
-
-                if(data.materialType == "cable")
-                    return;
-
-                return `
-                    <select class="conduit-select" style="width: 100%; padding: 2px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit;">
-                    ${loadProjectAvailableMaterialsByType(data.projectAvailableRouteMaterialId, "conduit")} 
-                    </select>
-                    `
-            },
-
-            cellClick: async function(e, cell) {
-                const select = e.target.closest('.conduit-select');
-                if(!select) return;
-
-                if(!select.dataset.listened) {
-                    select.dataset.listened = "true";
-
-                    select.addEventListener('change', async function() {
-                       const selectValue = select.value;
-                       const row = cell.getRow(); 
-
-                       cell.setValue(selectValue, false);
-
-                        const selectedOption = select.options[select.selectedIndex];
-                        const tempRegistryId = selectedOption.getAttribute("data-registry");
-                        const registryId = tempRegistryId ? parseInt(tempRegistryId): null;
-
-                        await saveProjectMaterials(row, registryId, "routeMaterialId");
-                        await saveData(cell, "routeMaterialId"); 
-                        cell.getTable().redraw(true); 
-                    })
-                }
-            }
-            */
-                
+            },                
         },            
 
     ],
