@@ -179,7 +179,9 @@ namespace CableSystem.Server.Controllers
                     .Font.SetBold()
                     .Fill.SetBackgroundColor(XLColor.FromHtml("#D9EAD3")) // Светло-зеленый
                     .Border.SetOutsideBorder(XLBorderStyleValues.Thin);
-
+                ws.Cell(currentRow, 2).Value = cable.StartRoute;
+                ws.Cell(currentRow, 3).Value = cable.EndRoute;
+                ws.Cell(currentRow, 4).Value = cable.StartRoute;
                 ws.Cell(currentRow, 6).Value = cable.CalculatedLength;
                 currentRow++;
 
