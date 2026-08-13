@@ -25,7 +25,52 @@ namespace CableSystem.Server.Services
 
         public async Task<IEnumerable<ProjectAvailableMaterialDto>> GetAllMaterialRegistryAsync()
         {
-            var materialsDto = await _context.RegistryMaterials
+            var rowData = await _context.RegistryMaterials
+                .AsNoTracking()
+                .Select(m => new
+                {
+                    Id = 0,
+                    IdProject = 0,
+                    IdMaterialsRegistry = m.Id,
+                    ParameterMaterial = "{}",
+                    MaterialType = m.MaterialType,
+                    CableName = m.CableCatalog.NameMaterial,
+                    CableManufacturer = m.CableCatalog.Manufacturer,
+                    ConduitName = m.ConduitCatalog.NameMaterial,
+                    ConduitManufacturer = m.ConduitCatalog.Manufacturer,
+                    FastenerName = m.FastenerCatalog.NameMaterial,
+                    FastenerManufacturer = m.FastenerCatalog.Manufacturer
+
+                })
+                .ToListAsync();
+
+            var materialsDto = rowData//new List(ProjectAvailableMaterialDto); 
+                .Select(m => new ProjectAvailableMaterialDto
+                {
+                    Id = m.Id,
+                    IdProject = m.IdProject,
+                    IdMaterialsRegistry = m.IdMaterialsRegistry,
+                    ParameterMaterial = m.ParameterMaterial,
+                    MaterialType = m.MaterialType,
+                    NameMaterial = m.MaterialType switch
+                    {
+                        "cable" => m.CableName ?? "Название кабеля не найдено",
+                        "conduit" => m.ConduitName ?? "Название металлорукава не найдено",
+                        "fastener_kit" or "fastener_single" => m.FastenerName ?? "Название крепежа не найдено",
+                        _ => "Неизвестный тип материала"
+                    },
+                    NameManufacturer = m.MaterialType switch
+                    {
+                        "cable" => m.CableManufacturer?.NameManufacturer ?? "Название кабеля не найдено",
+                        "conduit" => m.ConduitManufacturer?.NameManufacturer ?? "Название металлорукава не найдено",
+                        "fastener_kit" or "fastener_single" => m.FastenerManufacturer?.NameManufacturer ?? "Название крепежа не найдено",
+                        _ => "Неизвестный производитель"
+                    }
+                })
+                .ToList();
+                
+            /*
+            var materialsDto2 = await _context.RegistryMaterials
                 .AsNoTracking()
                 .Select(m=> new ProjectAvailableMaterialDto
                 {
@@ -38,12 +83,20 @@ namespace CableSystem.Server.Services
                     ? (m.CableCatalog != null ? m.CableCatalog.NameMaterial : "Название кабеля не найдено")
                     : (m.MaterialType == "conduit"
                     ? (m.ConduitCatalog != null ? m.ConduitCatalog.NameMaterial : "Название металлорукава не найдено")
+                    //: (m.MaterialType == "fastener_kit"
+                    //? (m.FastenerCatalog != null ? m.FastenerCatalog.NameMaterial : "Название комплекта крепежа не найдено")
+                    //: (m.MaterialType == "fastener_single"
+                    //? (m.FastenerCatalog != null ? m.FastenerCatalog.NameMaterial : "Название крепежа не найдено")
                     : "Неизвестный тип материала"),
 
                     NameManufacturer = m.MaterialType == "cable"
                     ? (m.CableCatalog != null && m.CableCatalog.Manufacturer != null ? m.CableCatalog.Manufacturer.NameManufacturer : "Производитель кабеля не найден")
                     : (m.MaterialType == "conduit"
                     ? (m.ConduitCatalog != null && m.ConduitCatalog.Manufacturer != null ? m.ConduitCatalog.Manufacturer.NameManufacturer : "Производитель металлорукава не найден")
+                    : (m.MaterialType == "fastener_kit"
+                    ? (m.FastenerCatalog != null && m.FastenerCatalog.Manufacturer != null ? m.FastenerCatalog.Manufacturer.NameManufacturer : "Производитель крепежа не найден")
+                    : (m.MaterialType == "fastener_single"
+                    ? (m.FastenerCatalog != null && m.FastenerCatalog.Manufacturer != null ? m.FastenerCatalog.Manufacturer.NameManufacturer : "Производитель крепежа не найден")
                     : "Неизвестный тип материала"),
 
                     MaterialType = m.MaterialType == "cable"
@@ -54,6 +107,7 @@ namespace CableSystem.Server.Services
 
                 })
                 .ToListAsync();
+            */
             //var materialsDto 
 
             return materialsDto;

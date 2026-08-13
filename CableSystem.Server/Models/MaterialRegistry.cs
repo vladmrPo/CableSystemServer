@@ -21,6 +21,8 @@ namespace CableSystem.Server.Models
 
         public ConduitCatalog ConduitCatalog { get; set; } 
 
+        public FastenerCatalog FastenerCatalog { get; set; }
+
         public Manufacturer Manufacturer { get; set; } 
     }
 }

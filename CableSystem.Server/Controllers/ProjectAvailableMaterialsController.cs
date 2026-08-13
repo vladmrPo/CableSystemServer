@@ -33,7 +33,7 @@ namespace CableSystem.Server.Controllers
             try
             {
                 var success = await _availableMaterialsService.SaveAvailableMaterialsBatchAsync(dtos);
-                if (!success) return BadRequest("Не удалось сохранить материалы.");
+                if (!success.IsSuccess) return BadRequest("Не удалось сохранить материалы.");
 
                 return Ok(new { message = "Материалы проекта успешно обновлены." });
             }

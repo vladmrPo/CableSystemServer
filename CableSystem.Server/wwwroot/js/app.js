@@ -20,6 +20,15 @@ const cableData = [
 document.getElementById("globalCableK").addEventListener("input", () => {
     table.redraw(true); 
 });
+
+document.getElementById("staple-step").addEventListener("input", () => {
+    table.redraw(true); 
+});
+
+document.getElementById("clamp-step").addEventListener("input", () => {
+    table.redraw(true); 
+});
+
 // Функция сохранения 2026.05.05
 async function saveData(cell, fieldName) {
     const row = cell.getRow();
@@ -71,6 +80,16 @@ async function saveData(cell, fieldName) {
 
                 data.routeMaterialId=data.idProjectMaterial;
                 data.projectAvailableRouteMaterialId = data.idAvailableMaterialRoute;
+            }
+
+            if(fieldName==="fastenersRouteId"){
+
+                if (data.idAvailableMaterialFastener === "" || isNaN(data.idAvailableMaterialFastener)) {
+                    data.idAvailableMaterialFastener = null;
+                    }
+
+                data.fastenersRouteId=data.idProjectMaterial;
+                data.projectAvailableFastenersRouteId = data.idAvailableMaterialFastener;
             }
 
             const response = await fetch(`http://localhost:5170/api/cableManager/segments/${data.id}`, {
@@ -176,7 +195,7 @@ async function saveProjectMaterials(row, selectedValue, fieldName){
             cableId: null,
             cableSegmentId: null,
             routeMaterialId: parseInt(rowData.routeMaterialId) || 0,
-            fastenersRouteId: null,
+            fastenersRouteId: parseInt(rowData.fastenersRouteId) || 0,
             quantity: 0
 
         };
@@ -204,7 +223,8 @@ async function saveProjectMaterials(row, selectedValue, fieldName){
             if(fieldName==="fastenersRouteId")
             {
                 projectMaterialDto.idProjectMaterial = projectMaterialDto.fastenersRouteId;        
-                //projectMaterialDto.projectAvailableFastenersRouteId = projectMaterialDto.idProjectMaterial;
+                projectMaterialDto.quantity = calculateFastener(rowData.id);
+                //projectMaterialDto.projectAvailableFastenerRouteId = projectMaterialDto.idProjectMaterial;
             }
         }
 
@@ -292,6 +312,13 @@ function calculateSegmentMaterialLength(segmentId){
     
     return lengthSegmentMaterial.toFixed(2);
 } 
+
+function calculateFastener(segmentId){
+    const stapleStep = parseFloat(document.getElementById("staple-step").value) || 0.3;
+    const lengthSegment = calculateSegmentMaterialLength(segmentId);    
+    let quantityFastener = Math.ceil(lengthSegment/stapleStep);
+    return quantityFastener;
+}
 
 // 3. Инициализация таблицы Tabulator
 var table = new Tabulator("#cables-table", {
@@ -405,7 +432,50 @@ var table = new Tabulator("#cables-table", {
                     return select;
 
             },                
-        },            
+        },  
+        {title: "Крепеж",
+            field: "idAvailableMaterialFastener", // Укажите реальное имя поля из вашей БД/DTO участка
+            width: 700, 
+            hozAlign: "right", 
+            headerSort: false,
+
+            formatter: function(cell){
+                const data = cell.getData();
+                if(data.materialType =="cable")
+                    return;
+
+                const select = document.createElement("select");
+                select.className = "fastener-select";
+                //select.style.cssText = "width: 100%; padding: 2px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; white-space: normal; height: auto;";
+                select.style.cssText = "width: 100%; padding: 2px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit;";
+                
+                select.innerHTML = loadProjectAvailableMaterialsByType(data.projectAvailableFastenersRouteId, ["fastener_kit", "fastener_single"]);
+    
+                select.addEventListener('change', async function() {
+                    const selectValue = select.value;
+                    const materialId = selectValue ? parseInt(selectValue) : null;
+                    const row = cell.getRow(); 
+
+                    cell.setValue(selectValue, false);
+
+                    const selectedOption = select.options[select.selectedIndex];
+                    const tempRegistryId = selectedOption.getAttribute("data-registry");
+                    const registryId = tempRegistryId ? parseInt(tempRegistryId) : null;
+
+                     // Обновляем ID материала в объекте строки Tabulator
+                    await row.update({ projectAvailableFastenersRouteId: materialId }); 
+                    
+                    await saveProjectMaterials(row, registryId, "fastenersRouteId");
+                    
+                    await saveData(cell, "fastenersRouteId"); 
+
+                    });
+
+                    // Возвращаем сам DOM-элемент, Tabulator умеет работать с ними напрямую
+                    return select;
+            }
+
+        }          
 
     ],
 
@@ -1071,7 +1141,8 @@ document.getElementById("btn-save-project").onclick = async () => {
 
     //Загрузка допустимых кабелей для выбора его в строке кабеля
     function loadProjectAvailableMaterialsByType(idCurrentAvailableMaterial, type){
-        const availableMaterials = currentProjectAvailableMaterials.filter(m => m.materialType === type);
+        const availableMaterials = currentProjectAvailableMaterials.filter(m => type.includes(m.materialType));
+        //const availableMaterials = currentProjectAvailableMaterials.filter(m => m.materialType === type);
         //console.log(idCurrentAvailableMaterial);
         //console.log(type);
         //console.log(availableMaterials);
