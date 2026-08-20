@@ -196,7 +196,7 @@ async function saveProjectMaterials(row, selectedValue, fieldName){
             cableSegmentId: null,
             routeMaterialId: parseInt(rowData.routeMaterialId) || 0,
             fastenersRouteId: parseInt(rowData.fastenersRouteId) || 0,
-            quantity: 0
+            
 
         };
         console.log(`сформировали projectMaterialDto`);
@@ -245,8 +245,70 @@ async function saveProjectMaterials(row, selectedValue, fieldName){
     } catch (err){
         console.error("Ошибка сети при сохранении материала:", err);
     }
-
 }
+
+
+async function updateProjectMaterials(){
+    try{
+            
+        const allMaterialsDtos = [];
+        const allRows = table.getRows();
+
+        for(const row of allRows){
+            const rowData = row.getData();
+
+            const projectMaterialDto = {            
+                routeMaterialId: parseInt(rowData.routeMaterialId) || 0,
+                fastenersRouteId: parseInt(rowData.fastenersRouteId) || 0,
+            }
+
+            if(rowData.type==="cable"){                        
+                projectMaterialDto.cableId = parseInt(rowData.id) ;
+                projectMaterialDto.idProjectMaterial = parseInt(rowData.idProjectMaterial);                  
+                projectMaterialDto.quantity = calculateTotal(rowData.cableTag);
+                allMaterialsDtos.push(projectMaterialDto);
+                continue; 
+            }
+    
+            if(rowData.type==="segment"){  
+                console.log(`Зашли в if(rowData.type==="segment")`);   
+                projectMaterialDto.cableSegmentId = parseInt(rowData.id) ;      
+                
+                if(projectMaterialDto.routeMaterialId > 0)
+                {
+                    const tempRouteMaterialDto = {
+                        idProjectMaterial: projectMaterialDto.routeMaterialId,
+                        quantity: calculateSegmentMaterialLength(rowData.id)
+                    }
+                    allMaterialsDtos.push(tempRouteMaterialDto);               
+                }
+                if(projectMaterialDto.fastenersRouteId > 0)
+                {
+                    const tempFastenerRoute = {
+                        idProjectMaterial: projectMaterialDto.fastenersRouteId,
+                        quantity: calculateFastener(rowData.id)
+                    }
+                    allMaterialsDtos.push(tempFastenerRoute); 
+                }
+            }
+        }
+        const response = await fetch("http://localhost:5170/api/projectMaterials/saveBatch", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(allMaterialsDtos)
+        });    
+    
+        if(response.ok){
+            const result = await response.json();            
+            console.log("Материалы успешно обновлены в БД")
+        } else{
+            console.error("Сервер не смог обновить материалы");
+        }        
+    } catch (err){
+        console.error("Ошибка сети при обновлении материалов:", err);
+    }
+}
+
 
 
 function calculateTotal(cableTag) {
@@ -371,9 +433,9 @@ var table = new Tabulator("#cables-table", {
 
             cellEdited: function(cell) {
                 // При изменении длины участка — перерисовываем всю таблицу для обновления "Итого"
-                table.redraw(true); 
-
                 saveData(cell);     // для сохранения в БД
+                updateProjectMaterials();
+                table.redraw(true); 
             }
 
         },
@@ -384,7 +446,7 @@ var table = new Tabulator("#cables-table", {
                 const data = cell.getRow().getData();
                 const rowData = cell.getRow(); 
                 saveData(cell); 
-                saveProjectMaterials(rowData, data.projectAvailableRouteMaterialId, "routeMaterialId");
+                updateProjectMaterials();
                 table.redraw(true); 
             }
         },
@@ -672,6 +734,7 @@ var table = new Tabulator("#cables-table", {
                 };
                 // 5. Отправляем в БД
                 await syncCableLength(payload);
+                updateProjectMaterials();
                 // 6. Освежаем таблицу
                 table.redraw(true);                       
                 
@@ -787,7 +850,7 @@ document.querySelectorAll('.column input').forEach(input => {
 
             console.log("Отправляем настройки:", payload); // Для самопроверки
         try{
-            const response = await fetch(`http://localhost:5170/api/cableManager/projects/${projectId}/settings`, {
+            const response = await fetch(`http://localhost:5170/api/cableManager/projects/${currentProjectId}/settings`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
@@ -801,7 +864,7 @@ document.querySelectorAll('.column input').forEach(input => {
             console.error("Ошибка сети:", err);
             
         }
-        table.redraw(true); 
+        
 
                 // 3. ОБНОВЛЯЕМ ВСЕ КАБЕЛИ В БД
         const cableRows = table.getRows().filter(r => r.getData().type === "cable");
@@ -818,8 +881,10 @@ document.querySelectorAll('.column input').forEach(input => {
         }
         
         console.log("Все кабели пересчитаны и сохранены в БД с учетом глобального К");
-    
-        
+
+        await updateProjectMaterials();   
+        table.redraw(true); 
+
     })
         
 });

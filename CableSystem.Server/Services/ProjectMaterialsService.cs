@@ -69,6 +69,69 @@ namespace CableSystem.Server.Services
             }    
         }
 
+
+
+        public async Task SaveProjectMaterialsBatchAsync(List<ProjectAvailableMaterialDto> dtos)
+        {
+            if (dtos == null)
+                return;
+
+            ProjectMaterial? projectMaterialValue = null;
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                foreach (var dto in dtos)
+                {
+                    if (dto.IdProjectMaterial > 0)
+                    {
+                        projectMaterialValue = await _context.ProjectMaterials.FindAsync(dto.IdProjectMaterial);
+
+                        if (projectMaterialValue == null)
+                            continue;
+
+                        //!!!!!!!!!!!!!!!projectMaterialValue.Id = dto.IdProjectMaterial;
+                        //projectMaterialValue.MaterialRegistryId = dto.IdMaterialsRegistry;
+                        projectMaterialValue.Quantity = dto.Quantity;
+
+                    }
+                    else
+                    {
+                        /*
+                        projectMaterialValue = new ProjectMaterial();
+                        projectMaterialValue.MaterialRegistryId = dto.IdMaterialsRegistry;
+                        projectMaterialValue.Quantity = dto.Quantity;
+
+                        if (dto.CableSegmentId > 0)
+                            projectMaterialValue.CableSegmentId = dto.CableSegmentId;
+                        else if (dto.CableId > 0)
+                            projectMaterialValue.CableId = dto.CableId;
+                        else if (dto.IdProject > 0)
+                            projectMaterialValue.ProjectId = dto.IdProject;
+                        else
+                        */
+                            continue;
+
+                        //await _context.ProjectMaterials.AddAsync(projectMaterialValue);
+                    }
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
+
+
+
+
         public async Task<int> DeleteProjectMaterialAsync(int id)
         {            
             ProjectMaterial? projectMaterialValue = null;

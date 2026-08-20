@@ -18,6 +18,8 @@ namespace CableSystem.Server.Data
         public DbSet<MaterialRegistry> RegistryMaterials {  get; set; }
         public DbSet<ProjectAvailableMaterial> ProjectAvailableMaterials { get; set; }
         public DbSet<ProjectMaterial> ProjectMaterials { get; set; }
+        public DbSet<VFullSegmentList> VFullSegmentList { get; set; }
+        public DbSet<VProjectMaterialsSummary> VProjectMaterialsSummary { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -31,6 +33,12 @@ namespace CableSystem.Server.Data
 
             modelBuilder.Entity<ProjectSettings>()
                 .Property(ps => ps.KeyParameter).HasColumnName("key_parameter");
+
+            modelBuilder.Entity<VProjectMaterialsSummary>(entity =>
+            {
+                entity.HasNoKey(); // Сообщаем EF Core, что ключа нет и искать Id в базе не нужно
+                entity.ToView("v_project_materials_summary");
+            });
 
             base.OnModelCreating(modelBuilder);
         }

@@ -33,7 +33,24 @@ namespace CableSystem.Server.Controllers
             {
                 return StatusCode(500, $"Внутренняя ошибка сервера при сохранении: {ex.Message}");
             }
+        }
 
+        [HttpPost("saveBatch")]
+        public async Task<IActionResult> SaveProjectMaterialsBatch([FromBody] List<ProjectAvailableMaterialDto> dtos)
+        {
+            if (dtos == null)
+                return BadRequest("Переданный список материалов для сохранения пуст.");
+
+            try
+            {
+                await _projectMaterialsService.SaveProjectMaterialsBatchAsync(dtos);
+               
+                return Ok(new { message = "Материалы успешно обновлены" });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Внутренняя ошибка сервера при сохранении: {ex.Message}");
+            }
         }
 
         [HttpDelete("deleteSingle/{id}")]

@@ -22,21 +22,21 @@ namespace CableSystem.Server.Models
         public decimal? SegmentReserveK { get; set; }
 
         [Column("segment_length")]
-        public decimal Length { get; set; }
+        public decimal? Length { get; set; }
 
         [Column("conduit_name")]
         [MaxLength(256)]
-        public string ConduitName { get; set; }
+        public string? ConduitName { get; set; }
 
         [Column("route_quantity")]
-        public double RouteQuantity { get; set; }
+        public double? RouteQuantity { get; set; }
 
         [Column("fastener_name")]
         [MaxLength(256)]
-        public string FastenerName { get; set; }
+        public string? FastenerName { get; set; }
 
         [Column("fastener_quantity")]
-        public double FastenerQuantity { get; set; }
+        public double? FastenerQuantity { get; set; }
 
         [Column("id_project")]
         public int? IdProject { get; set; }
@@ -50,14 +50,24 @@ namespace CableSystem.Server.Models
         [Column("end_route")]
         public string? EndRoute { get; set; }
 
+        [Column("cable_type")]
+        [MaxLength(64)]
+        public string? CableType { get; set; }
+        
+        [Column("cable_properties_combination")]
+        public string? CableProperties { get; set; }
+
+        [Column("cable_reserve_k")]
+        public decimal? CableReserveK { get; set; }
+
         [Column("cable_length")]
         public decimal? CalculatedLength { get; set; }
 
         [Column("cable_name")]
         [MaxLength(256)]
-        public string CableName { get; set; }
+        public string? CableName { get; set; }
 
         [Column("cable_quantity")]
-        public double CableQuantity { get; set; }
+        public double? CableQuantity { get; set; }
     }
 }

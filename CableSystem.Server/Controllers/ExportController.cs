@@ -1,8 +1,10 @@
-﻿using ClosedXML.Excel;
+﻿using CableSystem.Server.Data;
+using CableSystem.Server.Models;
+using CableSystem.Server.Services;
+using ClosedXML.Excel;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using CableSystem.Server.Data;
-using CableSystem.Server.Models;
+using System.Globalization;
 
 //ПОДПРАВИТЬ ВСЕ ПЕРЕМЕННЫЕ. СИНХРОНИЗИРОВАТЬ С ПРОЕКТОМ!!!!!!!!!!!!!!!!!! 2026/04/09 - контроллер поправил исходя из существующих данных, надо доделать принятие проекта по которому выгружать данные
 
@@ -13,10 +15,19 @@ namespace CableSystem.Server.Controllers
     public class ExportController:ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly IExportExcelReport2Service _excelService;
 
+        /*
         public ExportController(AppDbContext context)
         {
             _context = context;
+        }
+        */
+
+        public ExportController(AppDbContext context, IExportExcelReport2Service excelService)
+        {
+            _context = context;
+            _excelService = excelService; // Инициализируем наш сервис
         }
 
         [HttpGet("excel/byProject")] //переименовать!!!!!!!!!!!!!!!!!!
@@ -38,9 +49,35 @@ namespace CableSystem.Server.Controllers
                 .AsNoTracking()
                 .ToListAsync();
 
+            var fullSegments = await _context.VFullSegmentList
+                .Where(s => s.IdProject == projectId)  
+                .OrderBy(s=>s.CableTag)
+                .ThenBy(s=>s.Id)
+                .AsNoTracking()
+                .ToListAsync();
+
+            var projectSettings = await _context.ProjectSettings
+                .Where(p => p.IdProject == projectId)
+                .AsNoTracking()
+                .ToListAsync();
+
+            var projectMaterials = await _context.VProjectMaterialsSummary
+                .Where(m => m.IdProject ==  projectId)
+                .AsNoTracking()
+                .ToListAsync();
+
+            var projSettings = projectSettings.FirstOrDefault(p => p.KeyParameter == "globalCableK");
+
+            double globalCableK = 1.0;
+            if(projSettings != null && double.TryParse(projSettings.ValueParameter, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsedValue))
+                globalCableK = parsedValue;
+
             if (!cables.Any()) 
                 return NotFound("Данные для экспорта не найдены.");
-            
+
+            if(!fullSegments.Any())
+                return NotFound("Данные для сегментов экспорта не найдены.");
+
             var workProject = await _context.WorkProjects
             .FirstOrDefaultAsync(p => p.Id == projectId);
 
@@ -56,7 +93,8 @@ namespace CableSystem.Server.Controllers
             // 2. Создаем книгу
             using (var workbook = new XLWorkbook())
             {
-                var ws = workbook.Worksheets.Add("КЖ");
+                var ws = workbook.Worksheets.Add("КЖ_стар");
+
 
                 // 3. Выбираем режим выгрузки
                 switch(mode.ToLower())
@@ -68,13 +106,29 @@ namespace CableSystem.Server.Controllers
                         BuildSegmentsOnly(ws, cables);
                         break;
                     default:
-                        BuildFullReport(ws, cables, projectTitle);
+                        BuildFullReport(ws, cables, projectTitle);                        
                         break;
                 }
 
                 // НОВЫЙ ЛИСТ (Участки трасс из Revit)
                 var wsSegments = workbook.Worksheets.Add("Участки трасс");
                 BuildRouteSegmentsSheet(wsSegments, routeSegments, projectTitle);
+
+                //var wsFullSegments = workbook.Worksheets.Add("КЖ_1.2");
+                //BuildFullReport2Async (wsSegments, fullSegments, projectTitle);
+                //await BuildFullReport2Async(fullSegments, projectTitle);
+                byte[] fullSegmentsBytes = await _excelService.BuildFullReport2Async(fullSegments, projectMaterials, projectTitle, globalCableK);
+
+                // 2. Загружаем эти байты во временную книгу ClosedXML
+                using (var tempMs = new MemoryStream(fullSegmentsBytes))
+                using (var tempWorkbook = new XLWorkbook(tempMs))
+                {
+                    // 3. копируем листы восновную книгу
+                    foreach(var sourceSheet in tempWorkbook.Worksheets)
+                    {
+                        sourceSheet.CopyTo(workbook, sourceSheet.Name);                       
+                    }
+                }
 
                 // 4. Оформление
                 ws.Columns().AdjustToContents();
@@ -90,6 +144,18 @@ namespace CableSystem.Server.Controllers
                 }
             }
         }
+
+        /*
+        private void BuildFullReport3(IXLWorksheet ws, List<VFullSegmentList> segments, string projTitle)
+        {
+            //Создание таблицы
+            public enum ColumnKey
+            {
+
+            }
+
+        }
+        */
 
         private void BuildFullReport(IXLWorksheet ws, List<CableRoute> cables, string projTitle)
         {

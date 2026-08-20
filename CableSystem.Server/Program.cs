@@ -25,6 +25,8 @@ builder.Services.AddCors(options => options.AddPolicy("AllowAll",
 builder.Services.AddScoped<IMaterialRegistryService, MaterialRegistryService>();
 builder.Services.AddScoped<IProjectAvailableMaterialsService, ProjectAvailableMaterialsService>();
 builder.Services.AddScoped<IProjectMaterialsService, ProjectMaterialsService>();
+builder.Services.AddScoped<IExportExcelReport2Service, ExportExcelReport2Service>();
+
 
 var app = builder.Build();
 
