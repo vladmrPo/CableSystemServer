@@ -26,6 +26,7 @@ builder.Services.AddScoped<IMaterialRegistryService, MaterialRegistryService>();
 builder.Services.AddScoped<IProjectAvailableMaterialsService, ProjectAvailableMaterialsService>();
 builder.Services.AddScoped<IProjectMaterialsService, ProjectMaterialsService>();
 builder.Services.AddScoped<IExportExcelReport2Service, ExportExcelReport2Service>();
+builder.Services.AddScoped<ICatalogService, CatalogService>();
 
 
 var app = builder.Build();

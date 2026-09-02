@@ -460,7 +460,7 @@ var table = new Tabulator("#cables-table", {
               formatter: function(cell){
                 const data = cell.getData();
 
-                if(data.materialType == "cable")
+                if(data.materialType === "cable")
                     return;
 
                 const select = document.createElement("select");
@@ -503,7 +503,7 @@ var table = new Tabulator("#cables-table", {
 
             formatter: function(cell){
                 const data = cell.getData();
-                if(data.materialType =="cable")
+                if(data.materialType ==="cable")
                     return;
 
                 const select = document.createElement("select");
@@ -543,7 +543,7 @@ var table = new Tabulator("#cables-table", {
 
     // Форматирование строк (главная магия здесь)
     rowFormatter: function(row) {
-        var data = row.getData();
+        const data = row.getData();
 
 
         if (data.type === "cable") {
@@ -670,42 +670,6 @@ var table = new Tabulator("#cables-table", {
                 }
             };
             //Блок создания функционала кнопки удаления сегмента конец
-
-            //Блок создания функционала кнопки удаления журнала всего проекта начало
-            document.getElementById("clear-project-btn")?.addEventListener("click", async () => {
-                // Проверяем, выбран ли проект в данный момент
-                if (!currentProjectId) {
-                    alert("Сначала выберите проект в списке!");
-                    return;
-                }
-
-                const confirmDelete = confirm("ВНИМАНИЕ! Это действие безвозвратно удалит ВСЕ кабели и участки текущего проекта. Вы уверены?");
-                
-                if (confirmDelete) {
-                    try {
-                        const response = await fetch(`http://localhost:5170/api/cableRoute/project/${currentProjectId}/clear`, {
-                            method: 'DELETE'
-                        });
-
-                        if (response.ok) {
-                            console.log("Журнал проекта очищен");
-                            // Обновляем данные в таблице (она станет пустой)
-                            refreshData(currentProjectId); 
-                            alert("Журнал проекта успешно удален.");
-                        } else {
-                            const errorText = await response.text();
-                            alert("Ошибка при очистке: " + errorText);
-                        }
-                    } catch (err) {
-                        console.error("Ошибка запроса:", err);
-                        alert("Не удалось связаться с сервером.");
-                    }
-                }
-            });
-            //Блок создания функционала кнопки удаления журнала всего проекта конец
-
-
-
 
             // Очищаем стандартные ячейки и вставляем наш контейнер
             el.innerHTML = "";
@@ -1001,6 +965,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         // Функция полной очистки проекта
+        /*
         document.getElementById("clear-project-btn")?.addEventListener("click", async () => {
             const projectId = document.getElementById("project-select").value;
             if (!projectId) return alert("Сначала выберите проект!");
@@ -1017,6 +982,39 @@ document.addEventListener("DOMContentLoaded", () => {
                 console.error("Ошибка при очистке:", err);
             }
         });
+        */
+        
+        document.getElementById("clear-project-btn")?.addEventListener("click", async () => {
+            // Проверяем, выбран ли проект в данный момент
+            if (!currentProjectId) {
+                alert("Сначала выберите проект в списке!");
+                return;
+            }
+
+            const confirmDelete = confirm("ВНИМАНИЕ! Это действие безвозвратно удалит ВСЕ кабели и участки текущего проекта. Вы уверены?");
+            
+            if (confirmDelete) {
+                try {
+                    const response = await fetch(`http://localhost:5170/api/cableRoute/project/${currentProjectId}/clear`, {
+                        method: 'DELETE'
+                    });
+
+                    if (response.ok) {
+                        console.log("Журнал проекта очищен");
+                        // Обновляем данные в таблице (она станет пустой)
+                        refreshData(currentProjectId); 
+                        alert("Журнал проекта успешно удален.");
+                    } else {
+                        const errorText = await response.text();
+                        alert("Ошибка при очистке: " + errorText);
+                    }
+                } catch (err) {
+                    console.error("Ошибка запроса:", err);
+                    alert("Не удалось связаться с сервером.");
+                }
+            }
+        });
+            
             //Блок удаления конец
 
 
@@ -1181,6 +1179,31 @@ document.getElementById("btn-save-project").onclick = async () => {
     }
 };
 //БЛОК СОЗДАНИЯ ОБЪЕКТОВ И ПРОЕКТА КОНЕЦ
+
+//БЛОК НАЧАЛО создания слушателя открытия СПРАВОЧНИКА МАТЕРИАЛОВ в новой/этой же вкладки 
+document.addEventListener("DOMContentLoaded", () => {
+    const btnOpen = document.getElementById("btn-open-registry-materials");
+    
+    if (btnOpen) {
+        btnOpen.onclick = () => {
+            console.log("Открытие справочника материалов. Кнопка нажата!"); // Проверка в консоли (F12)
+                        
+           const url = currentProjectId
+            ? `materialsRegistry.html?projectId=${encodeURIComponent(currentProjectId)}`
+            : "materialsRegistry.html";
+
+    window.location.href = url;
+        };
+    }
+
+    if (btnClose) {
+        btnClose.onclick = () => {
+            hModal.style.display = "none";
+        };
+    }
+});
+//БЛОК КОНЕЦ создания слушателя открытия СПРАВОЧНИКА МАТЕРИАЛОВ в новой/этой же вкладки 
+
 
 //Загрузка материалов конкретного проекта из БД 
     async function loadProjectAvailableMaterials(){

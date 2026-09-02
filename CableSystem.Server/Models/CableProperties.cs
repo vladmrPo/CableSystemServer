@@ -9,7 +9,7 @@ namespace CableSystem.Server.Models
         public int Id { get; set; }
 
         [Column("pair_count")]
-        public int PairCount { get; set; }
+        public int? PairCount { get; set; }
 
         [Column("core_count")]
         public int CoreCount { get; set; }

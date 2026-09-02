@@ -12,10 +12,10 @@ namespace CableSystem.Server.Models
         [Column("manufacturer_id")]
         public int ManufacturerId { get; set; }
 
-        [Column("cable_type_id")]
+        [Column("conduit_type_id")]
         public int ConduitTypeId { get; set; }
 
-        [Column("cable_properties_id")]
+        [Column("conduit_size_id")]
         public int ConduitSizeId { get; set; }
 
         [Column("outer_diameter_mm")]
@@ -26,7 +26,7 @@ namespace CableSystem.Server.Models
 
         [Column("sku")]
         [MaxLength(64)]
-        public string Sku { get; set; }
+        public string? Sku { get; set; }
 
         [Column("id_unit")]
         public int UnitId { get; set; }

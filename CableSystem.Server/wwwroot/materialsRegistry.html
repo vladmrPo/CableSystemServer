@@ -1,0 +1,590 @@
+<!--
+    СПРАВОЧНИК МАТЕРИАЛОВ — оформление v2 (индекс 2).
+
+    Куда положить:
+      wwwroot/materialsRegistry2.html
+      wwwroot/js/materialsRegistry2.js
+
+    Раскладка по UX-рекомендациям:
+      слева  — категория (кабель / металлорукав / крепёж);
+      сверху — компактная форма новой позиции;
+      снизу  — таблица каталога (главный объект экрана).
+
+    Контракт API тот же, что в materialsRegistry.js (см. ПРАВКИ-БЭКЕНДА.md).
+-->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Справочник материалов</title>
+    <link href="css/tabulator.min.css" rel="stylesheet">
+    <style>
+        html, body { height: 100%; margin: 0; }
+        body {
+            font-family: sans-serif;
+            background: #f4f4f4;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 10px 16px;
+            background: #fff;
+            border-bottom: 1px solid #dee2e6;
+            flex-shrink: 0;
+        }
+        .topbar h1 { font-size: 18px; margin: 0; font-weight: 700; }
+        .link-back { color: #007bff; text-decoration: none; font-size: 13px; }
+        .link-back:hover { text-decoration: underline; }
+
+        #mock-banner {
+            display: none;
+            background: #fff3cd;
+            border-bottom: 1px solid #ffe08a;
+            color: #7a5b00;
+            padding: 8px 16px;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .workspace {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* Левая колонка категорий — можно свернуть */
+        .cat-nav {
+            width: 168px;
+            flex-shrink: 0;
+            background: #fff;
+            border-right: 1px solid #dee2e6;
+            padding: 12px 8px;
+            display: flex;
+            flex-direction: column;
+            transition: width 0.18s ease;
+            overflow: hidden;
+        }
+        .cat-nav-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+        .cat-nav-label {
+            font-size: 11px;
+            color: #6c757d;
+            padding: 0 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+        }
+        .cat-toggle {
+            flex: 0 0 28px;
+            width: 28px;
+            height: 28px;
+            border: 1px solid #dee2e6;
+            background: #f8f9fa;
+            border-radius: 4px;
+            cursor: pointer;
+            color: #495057;
+            font-size: 16px;
+            line-height: 1;
+            padding: 0;
+        }
+        .cat-toggle:hover { background: #e7f1ff; border-color: #007bff; color: #007bff; }
+        .cat-nav-body { min-width: 152px; }
+        .cat-collapsed-hint {
+            display: none;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-size: 12px;
+            color: #0d47a1;
+            font-weight: 700;
+            margin-top: 10px;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .cat-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 10px 12px;
+            margin-bottom: 4px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 14px;
+            color: #212529;
+            border-radius: 4px;
+        }
+        .cat-btn:hover { background: #f1f3f5; }
+        .cat-btn.active {
+            background: #e7f1ff;
+            color: #0d47a1;
+            font-weight: 700;
+        }
+        .workspace.cat-collapsed .cat-nav {
+            width: 40px;
+            padding: 8px 4px;
+        }
+        .workspace.cat-collapsed .cat-nav-label,
+        .workspace.cat-collapsed .cat-nav-body { display: none; }
+        .workspace.cat-collapsed .cat-nav-head {
+            justify-content: center;
+            margin-bottom: 0;
+        }
+        .workspace.cat-collapsed .cat-collapsed-hint { display: block; }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 12px 16px 12px 12px;
+            gap: 10px;
+        }
+
+        .panel {
+            background: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+        }
+
+        /* Компактная форма — не главный объект экрана */
+        .form-panel { padding: 10px 12px; flex-shrink: 0; }
+        .form-panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .form-panel-title { font-size: 13px; font-weight: 700; color: #495057; }
+        .form-hint {
+            font-size: 12px;
+            color: #6c757d;
+            padding: 6px 0 2px;
+        }
+
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+            align-items: flex-end;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 140px;
+            flex: 1;
+        }
+        .field.grow { flex: 2; min-width: 200px; }
+        .field.narrow { flex: 0 0 110px; min-width: 110px; }
+        .field label { font-size: 11px; font-weight: 700; color: #6c757d; }
+        .field input, .field select {
+            padding: 6px 8px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 13px;
+        }
+        .field .hint { font-size: 11px; color: #868e96; font-weight: normal; }
+
+        .combo {
+            display: flex;
+            gap: 4px;
+            align-items: stretch;
+        }
+        .combo select { flex: 1; min-width: 0; }
+        .lookup-add {
+            flex: 0 0 32px;
+            border: 1px solid #ced4da;
+            background: #f8f9fa;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            color: #495057;
+        }
+        .lookup-add:hover { background: #e7f1ff; border-color: #007bff; color: #007bff; }
+
+        .type-fields { display: none; }
+        .subblock {
+            display: none;
+            background: #f8f9fa;
+            border: 1px dashed #ced4da;
+            border-radius: 4px;
+            padding: 8px 8px 0;
+            margin-bottom: 8px;
+        }
+        .subblock-title { font-size: 11px; color: #6c757d; margin-bottom: 6px; }
+
+        .name-preview {
+            font-size: 12px;
+            color: #0d47a1;
+            background: #e7f1ff;
+            border-radius: 4px;
+            padding: 6px 8px;
+            margin-bottom: 8px;
+            display: none;
+        }
+
+        details.more-fields {
+            font-size: 12px;
+            color: #6c757d;
+            margin-bottom: 6px;
+        }
+        details.more-fields summary { cursor: pointer; user-select: none; }
+
+        .btn {
+            padding: 7px 14px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            color: #fff;
+            font-weight: 700;
+            font-size: 13px;
+        }
+        .btn-green { background: #28a745; }
+        .btn-blue { background: #007bff; }
+        .btn-grey { background: #6c757d; }
+        .btn:disabled { background: #adb5bd; cursor: not-allowed; }
+
+        /* Таблица — главная площадь */
+        .catalog-panel {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 10px 12px;
+        }
+        .catalog-head {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+        .catalog-head .field { margin: 0; }
+        #table-all-materials {
+            flex: 1;
+            min-height: 280px;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .catalog-foot {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 6px;
+            flex-shrink: 0;
+        }
+
+        #debug-panel {
+            display: none;
+            margin-top: 8px;
+            border-top: 1px dashed #ced4da;
+            padding-top: 8px;
+        }
+        #debug-json {
+            background: #212529;
+            color: #7ee787;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 160px;
+            overflow: auto;
+            margin: 6px 0 0;
+        }
+
+        /* Модалка справочника — компактная, как в v1 */
+        #lookup-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 1000;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 60px 20px 20px;
+            overflow: auto;
+        }
+        #lookup-modal-overlay.open { display: flex; }
+        .modal-window {
+            background: #fff;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 520px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 2px solid #007bff;
+        }
+        .modal-title { font-weight: 700; font-size: 15px; }
+        .modal-close {
+            background: none; border: none; font-size: 22px;
+            color: #6c757d; cursor: pointer; line-height: 1;
+        }
+        .modal-close:hover { color: #dc3545; }
+        .modal-body { padding: 16px; }
+        .modal-fields { display: flex; flex-direction: column; gap: 10px; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+        .modal-error {
+            display: none; margin-top: 10px; padding: 8px 10px;
+            background: #f8d7da; border: 1px solid #f5c2c7;
+            color: #842029; border-radius: 4px; font-size: 13px;
+        }
+        .modal-list-header {
+            margin-top: 16px; padding-top: 12px;
+            border-top: 1px solid #dee2e6; font-size: 12px; color: #6c757d; margin-bottom: 8px;
+        }
+        #lookup-modal-search {
+            width: 100%; box-sizing: border-box; padding: 6px 10px;
+            border: 1px solid #ced4da; border-radius: 4px; margin-bottom: 8px;
+        }
+        .modal-list {
+            list-style: none; margin: 0; padding: 0; max-height: 220px;
+            overflow: auto; border: 1px solid #dee2e6; border-radius: 4px;
+        }
+        .modal-list li {
+            padding: 6px 10px; font-size: 13px; border-bottom: 1px solid #f1f3f5; cursor: pointer;
+        }
+        .modal-list li:last-child { border-bottom: none; }
+        .modal-list li:hover { background: #e7f1ff; }
+        .modal-list li.empty { color: #6c757d; cursor: default; font-style: italic; }
+        .modal-list li.empty:hover { background: none; }
+    </style>
+</head>
+<body>
+
+    <div class="topbar">
+        <a class="link-back" href="index.html" id="link-back-journal">← Журнал</a>
+        <h1>Справочник материалов</h1>
+    </div>
+
+    <div id="mock-banner">
+        Режим тестовых данных: запросы на сервер не уходят.
+        В <b>materialsRegistry2.js</b> переключите <b>USE_MOCK_DATA = false</b>, когда бэкенд готов.
+    </div>
+
+    <div class="workspace">
+        <nav class="cat-nav" id="cat-nav" aria-label="Категория материала">
+            <div class="cat-nav-head">
+                <div class="cat-nav-label">Категория</div>
+                <button type="button" class="cat-toggle" id="btn-toggle-cat" title="Скрыть категории" aria-expanded="true">‹</button>
+            </div>
+            <div class="cat-nav-body">
+                <button type="button" class="cat-btn" data-type="cable">Кабель</button>
+                <button type="button" class="cat-btn" data-type="conduit">Металлорукав</button>
+                <button type="button" class="cat-btn" data-type="fastener">Крепёж</button>
+            </div>
+            <div class="cat-collapsed-hint" id="cat-collapsed-hint"></div>
+        </nav>
+
+        <div class="main">
+            <!-- Служебное поле: JS пишет сюда cable | conduit | fastener -->
+            <input type="hidden" id="mat-type" value="">
+
+            <section class="panel form-panel">
+                <div class="form-panel-head">
+                    <div class="form-panel-title">Новая позиция</div>
+                    <div>
+                        <button type="button" id="btn-reset-material" class="btn btn-grey">Очистить</button>
+                        <button type="button" id="btn-save-material" class="btn btn-green" disabled>Добавить</button>
+                    </div>
+                </div>
+
+                <div class="form-hint" id="form-empty-hint">Выберите категорию слева.</div>
+
+                <div id="fields-common-top" style="display:none;">
+                    <div class="form-row">
+                        <div class="field">
+                            <label for="mat-manufacturer">Производитель</label>
+                            <div class="combo">
+                                <select id="mat-manufacturer"></select>
+                                <button type="button" class="lookup-add" data-lookup="manufacturer" title="Добавить нового производителя">+</button>
+                            </div>
+                        </div>
+                        <div class="field grow">
+                            <label for="mat-name">Название <span class="hint">(собирается само, можно поправить)</span></label>
+                            <input type="text" id="mat-name" maxlength="256" placeholder="Соберится из типа, параметров и производителя">
+                        </div>
+                    </div>
+                    <div class="name-preview" id="name-preview"></div>
+                </div>
+
+                <div class="type-fields" id="fields-cable">
+                    <div class="form-row">
+                        <div class="field">
+                            <label for="mat-cable-type">Тип кабеля</label>
+                            <div class="combo">
+                                <select id="mat-cable-type"></select>
+                                <button type="button" class="lookup-add" data-lookup="cableType" title="Добавить новый тип кабеля">+</button>
+                            </div>
+                        </div>
+                        <div class="field grow">
+                            <label for="mat-cable-props">Параметры <span class="hint">пары × жилы × сечение</span></label>
+                            <select id="mat-cable-props"></select>
+                        </div>
+                        <div class="field narrow">
+                            <label for="mat-cable-outer-d">Ø внеш., мм</label>
+                            <input type="number" id="mat-cable-outer-d" min="0" step="0.1">
+                        </div>
+                    </div>
+                    <div class="subblock" id="fields-cable-props-manual">
+                        <div class="subblock-title">Ручной ввод. Совпадение с уже существующей тройкой не создаст дубль.</div>
+                        <div class="form-row">
+                            <div class="field">
+                                <label for="mat-pair-count">Пары <span class="hint">если есть</span></label>
+                                <input type="number" id="mat-pair-count" min="0" step="1" placeholder="необяз.">
+                            </div>
+                            <div class="field">
+                                <label for="mat-core-count">Жилы</label>
+                                <input type="number" id="mat-core-count" min="1" step="1">
+                            </div>
+                            <div class="field">
+                                <label for="mat-cross-section">Сечение, мм²</label>
+                                <input type="number" id="mat-cross-section" min="0" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="type-fields" id="fields-conduit">
+                    <div class="form-row">
+                        <div class="field">
+                            <label for="mat-conduit-type">Тип металлорукава</label>
+                            <div class="combo">
+                                <select id="mat-conduit-type"></select>
+                                <button type="button" class="lookup-add" data-lookup="conduitType" title="Добавить новый тип">+</button>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="mat-conduit-size">Номин. размер</label>
+                            <div class="combo">
+                                <select id="mat-conduit-size"></select>
+                                <button type="button" class="lookup-add" data-lookup="conduitSize" title="Добавить новый размер">+</button>
+                            </div>
+                        </div>
+                        <div class="field narrow">
+                            <label for="mat-conduit-inner-d">Ø внутр., мм</label>
+                            <input type="number" id="mat-conduit-inner-d" min="0" step="0.1">
+                        </div>
+                        <div class="field narrow">
+                            <label for="mat-conduit-outer-d">Ø внеш., мм</label>
+                            <input type="number" id="mat-conduit-outer-d" min="0" step="0.1">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="type-fields" id="fields-fastener">
+                    <div class="form-row">
+                        <div class="field grow">
+                            <label for="mat-fastener-kind">Вид</label>
+                            <!-- Без «добавить тип»: код крепежа зашит в switch бэкенда -->
+                            <select id="mat-fastener-kind"></select>
+                        </div>
+                        <div class="field narrow">
+                            <label for="mat-fastener-min-d">Ø min, мм</label>
+                            <input type="number" id="mat-fastener-min-d" min="0" step="0.1">
+                        </div>
+                        <div class="field narrow">
+                            <label for="mat-fastener-max-d">Ø max, мм</label>
+                            <input type="number" id="mat-fastener-max-d" min="0" step="0.1">
+                        </div>
+                        <div class="field narrow">
+                            <label for="mat-fastener-package">Шт. в упак.</label>
+                            <input type="number" id="mat-fastener-package" min="1" step="1">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="fields-common-bottom" style="display:none;">
+                    <details class="more-fields">
+                        <summary>Артикул и единица измерения</summary>
+                        <div class="form-row" style="margin-top:8px;">
+                            <div class="field">
+                                <label for="mat-sku">Артикул</label>
+                                <input type="text" id="mat-sku" maxlength="64" placeholder="необязательно">
+                            </div>
+                            <div class="field">
+                                <label for="mat-unit">Единица <span class="hint">подставляется сама</span></label>
+                                <select id="mat-unit"></select>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+
+                <div id="debug-panel">
+                    <label style="font-size:12px;color:#6c757d;">
+                        <input type="checkbox" id="debug-toggle">
+                        JSON запроса (для отладки бэкенда)
+                    </label>
+                    <pre id="debug-json" style="display:none;">JSON появится после «Добавить».</pre>
+                </div>
+            </section>
+
+            <section class="panel catalog-panel">
+                <div class="catalog-head">
+                    <div class="field" style="flex:0 0 180px;">
+                        <label for="filter-manufacturer">Производитель</label>
+                        <select id="filter-manufacturer"><option value="">Все</option></select>
+                    </div>
+                    <div class="field grow">
+                        <label for="filter-search">Поиск по названию и артикулу</label>
+                        <input type="text" id="filter-search" placeholder="Начните вводить…">
+                    </div>
+                    <button type="button" id="btn-reload-materials" class="btn btn-blue">Обновить</button>
+                </div>
+                <div id="table-all-materials"></div>
+                <div class="catalog-foot">В каталоге: <span id="materials-count">0</span>
+                    <span id="filter-cat-hint"></span>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div id="lookup-modal-overlay">
+        <div class="modal-window">
+            <div class="modal-header">
+                <span class="modal-title" id="lookup-modal-title">Добавить значение</span>
+                <button type="button" class="modal-close" id="lookup-modal-close" title="Закрыть">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-fields" id="lookup-modal-fields"></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-grey" id="lookup-modal-cancel">Отменить</button>
+                    <button type="button" class="btn btn-green" id="lookup-modal-save">Сохранить</button>
+                </div>
+                <div class="modal-error" id="lookup-modal-error"></div>
+                <div class="modal-list-header">
+                    Уже в базе: <b id="lookup-modal-count">0</b>. Нажмите строку, чтобы выбрать её.
+                </div>
+                <input type="text" id="lookup-modal-search" placeholder="Поиск в списке...">
+                <ul class="modal-list" id="lookup-modal-list"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- На диске рядом с HTML. В wwwroot: css/tabulator.min.css, js/tabulator.min.js, js/materialsRegistry2.js -->
+    <script src="js/tabulator.min.js"></script>
+    <script src="js/materialsRegistry.js"></script>
+</body>
+</html>

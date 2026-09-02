@@ -20,7 +20,7 @@ namespace CableSystem.Server.Models
 
         [Column("sku")]
         [MaxLength(64)]
-        public string Sku { get; set; }
+        public string? Sku { get; set; }
 
         [Column("id_unit")]
         public int UnitId { get; set; }

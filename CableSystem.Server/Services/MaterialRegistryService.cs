@@ -112,5 +112,130 @@ namespace CableSystem.Server.Services
 
             return materialsDto;
         }
+
+        public async Task<int> CreateCableMaterialAsync(CableMaterialDto dto)
+        {
+            //using var transaction = await _context.Database.BeginTransactionAsync();
+                        
+            try
+            {
+                //var registryItem = await CreateMaterialRegistryAsync(dto.MaterialType, dto.UnitId);
+
+                var newCable = new CableCatalog 
+                { 
+                    //IdRegistry = registryItem.Id,
+                    MaterialType = dto.MaterialType,
+                    NameMaterial = dto.NameMaterial,
+                    ManufacturerId = dto.ManufacturerId,
+                    Sku = dto.Sku,
+                    UnitId = dto.UnitId,
+
+                    CableTypeId = dto.CableTypeId,
+                    CablePropertiesId = dto.CablePropertiesId,
+                    OuterDiameterMm = dto.OuterDiameterMm
+                };
+
+                _context.CableCatalogs.Add(newCable);
+                await _context.SaveChangesAsync();
+
+                //await transaction.CommitAsync();
+                return newCable.IdRegistry;
+
+            }
+            catch
+            {
+                //await transaction.RollbackAsync(); 
+                throw;
+            }
+        }
+
+        public async Task<int> CreateConduitMaterialAsync(ConduitMaterialDto dto)
+        {
+            //using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                //var registryItem = await CreateMaterialRegistryAsync(dto.MaterialType, dto.UnitId);
+
+                var newConduit = new ConduitCatalog
+                {
+                    //IdRegistry = registryItem.Id,
+                    MaterialType = dto.MaterialType,
+                    NameMaterial = dto.NameMaterial,
+                    ManufacturerId = dto.ManufacturerId,
+                    Sku = dto.Sku,
+                    UnitId = dto.UnitId,
+
+                    ConduitTypeId = dto.ConduitTypeId,
+                    ConduitSizeId = dto.ConduitSizeId,
+                    OuterDiameterMm = dto.OuterDiameterMm,
+                    InnerDiameterMm = dto.InnerDiameterMm
+                };
+
+                _context.ConduitCatalogs.Add(newConduit);
+                await _context.SaveChangesAsync();
+
+                //await transaction.CommitAsync();
+                return newConduit.IdRegistry;
+
+            }
+            catch
+            {
+                //await transaction.RollbackAsync();
+                throw;
+            }
+        }
+
+        public async Task<int> CreateFastenerMaterialAsync(FastenerMaterialDto dto)
+        {
+            //using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                //var registryItem = await CreateMaterialRegistryAsync(dto.MaterialType, dto.UnitId);
+
+                var newFastener = new FastenerCatalog
+                {
+                    //IdRegistry = registryItem.Id,
+                    MaterialType = dto.MaterialType,
+                    NameMaterial = dto.NameMaterial,
+                    ManufacturerId = dto.ManufacturerId,
+                    Sku = dto.Sku,
+                    UnitId = dto.UnitId,
+
+                    MinDiameter = dto.MinDiameter,
+                    MaxDiameter = dto.MaxDiameter,
+                    PackageQuantity = dto.PackageQuantity
+                };
+
+                _context.FastenerCatalogs.Add(newFastener);
+                await _context.SaveChangesAsync();
+
+                //await transaction.CommitAsync();
+                return newFastener.IdRegistry;
+
+            }
+            catch
+            {
+                //await transaction.RollbackAsync();
+                throw;
+            }
+        }
+
+
+        private async Task<MaterialRegistry> CreateMaterialRegistryAsync(string materialTypeCode, int unit)
+        {
+            var registryItem = new MaterialRegistry
+            {
+                MaterialType = materialTypeCode,
+                Unit = unit
+            };
+
+            _context.RegistryMaterials.Add(registryItem);
+            await _context.SaveChangesAsync(); // База генерирует ID, транзакция пока открыта
+
+            return registryItem; // Возвращаем созданный объект с заполненным Id
+        }
+
     }
 }

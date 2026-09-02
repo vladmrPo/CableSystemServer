@@ -16,5 +16,7 @@ namespace CableSystem.Server.Models
         public ICollection<CableCatalog> CableCatalogIC { get; set; } = new List<CableCatalog>();
 
         public ICollection<ConduitCatalog> ConduitCatalogIC { get; set; } = new List<ConduitCatalog>();
+
+        public ICollection<FastenerCatalog> FastenerCatalogIC { get; set; } = new List<FastenerCatalog>(); 
     }
 }
