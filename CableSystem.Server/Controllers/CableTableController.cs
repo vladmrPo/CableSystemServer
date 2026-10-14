@@ -92,8 +92,6 @@ namespace CableSystem.Server.Controllers
             return Ok(cable);
         }
 
-
-
         // Метод для сохранения изменений из таблицы (длина, способ прокладки)
         [HttpPut("segments/{id}")]
         public async Task<IActionResult> UpdateSegment(int id, [FromBody] CableRouteSegmentDto dto)
@@ -128,6 +126,120 @@ namespace CableSystem.Server.Controllers
             await _context.SaveChangesAsync();
             //return NoContent();
             return Ok(segment);
+        }
+
+        [HttpPost("segments/saveBatch")]
+        public async Task<IActionResult> UpdateSegmentsBatch(List<CableRouteSegmentDto> dtos, int projectId)
+        {
+            if (dtos == null)
+                return BadRequest("Список сегментов пуст");
+
+            CableRouteSegment? segmentValue = null;
+            ProjectMaterial? materialValue = null;
+            ProjectAvailableMaterial? projRouteMaterialValue = null;
+            ProjectAvailableMaterial? projFastenerMaterialValue = null;
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            var dtoIds = dtos.Select(d => d.Id).ToList();
+            /*
+              var dtoIds = dtos.Where(d => d.Id > 0).Select(d => d.Id).ToList();
+             */
+
+            var segmentsFromDb = await _context.CableRouteSegments
+                .Where(s => dtoIds.Contains(s.Id))
+                .ToListAsync();
+
+            var projectMaterialsFromDb = await _context.ProjectMaterials
+                .Where(m => m.CableSegmentId.HasValue && dtoIds.Contains(m.CableSegmentId.Value))
+                .ToListAsync();
+
+            var availableMaterialsFromDb = await _context.ProjectAvailableMaterials
+                .Where(m => m.IdProject == projectId)
+                .ToListAsync();
+
+
+            try
+            {
+                foreach (var dto in dtos)
+                {
+                    if (dto.Id > 0)
+                    {
+                        segmentValue = segmentsFromDb.Find(s => s.Id == dto.Id);
+
+                        if (segmentValue == null)
+                            continue;
+
+                        segmentValue.ProjectAvailableRouteMaterialId = dto.ProjectAvailableRouteMaterialId;
+                        segmentValue.ProjectAvailableFastenersRouteId = dto.ProjectAvailableFastenersRouteId;
+
+                        projRouteMaterialValue = availableMaterialsFromDb.Find(m => m.Id == segmentValue.ProjectAvailableRouteMaterialId);
+                        projFastenerMaterialValue = availableMaterialsFromDb.Find(m => m.Id == segmentValue.ProjectAvailableFastenersRouteId);
+
+                        if (projRouteMaterialValue != null)
+                        {
+                            if (segmentValue.RouteMaterialId > 0)
+                            {
+                                //segmentValue.RouteMaterialId = dto.RouteMaterialId;
+                                materialValue = projectMaterialsFromDb.Find(m => m.Id == segmentValue.RouteMaterialId);
+
+                                if (materialValue != null)
+                                    materialValue.MaterialRegistryId = projRouteMaterialValue.IdMaterialsRegistry;
+                                //await _context.SaveChangesAsync();
+                            }
+
+                            else
+                            {
+                                materialValue = new ProjectMaterial
+                                {
+                                    CableSegmentId = dto.Id,
+                                    MaterialRegistryId = projRouteMaterialValue.IdMaterialsRegistry,
+                                    Quantity = 0.01
+                                };
+                                _context.ProjectMaterials.Add(materialValue);
+                                await _context.SaveChangesAsync();
+
+                                segmentValue.RouteMaterialId = materialValue.Id;
+                            }
+                        }
+                        if (projFastenerMaterialValue != null)
+                        {
+                            if (segmentValue.FastenersRouteId > 0)
+                            {
+                                materialValue = projectMaterialsFromDb.Find(m => m.Id == segmentValue.FastenersRouteId);
+
+                                if (materialValue != null)
+                                    materialValue.MaterialRegistryId = projFastenerMaterialValue.IdMaterialsRegistry;
+
+                            }
+
+                            else
+                            {
+                                materialValue = new ProjectMaterial
+                                {
+                                    CableSegmentId = dto.Id,
+                                    MaterialRegistryId = projFastenerMaterialValue.IdMaterialsRegistry,
+                                    Quantity = 0.01
+                                };
+                                _context.ProjectMaterials.Add(materialValue);
+                                await _context.SaveChangesAsync();
+
+                                segmentValue.FastenersRouteId = materialValue.Id;
+                            }
+
+                        }
+                    }
+                }
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return Ok(new { message = "Сегменты успешно обновлены" });
+            }
+            catch(Exception ex)
+            {
+                await transaction.RollbackAsync();
+                return StatusCode(500, $"Внутренняя ошибка сервера при сохранении: {ex.Message}");
+            }
+
         }
 
         // ГЕТТЕР НАСТРОЕК

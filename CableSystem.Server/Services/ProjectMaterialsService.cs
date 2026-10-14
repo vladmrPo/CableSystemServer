@@ -164,6 +164,31 @@ namespace CableSystem.Server.Services
                             return 0;
                         }
                     }
+
+                    if (projectMaterialValue.CableSegmentId!=null)
+                    {
+                        try
+                        {
+                            int? CableSegmentId = projectMaterialValue.CableSegmentId;
+                            var segmentValue = await _context.CableRouteSegments
+                                .FirstOrDefaultAsync(s=>s.Id== CableSegmentId);
+                            if (segmentValue.RouteMaterialId != segmentValue.FastenersRouteId)
+                            {
+                                if (segmentValue.RouteMaterialId == id)
+                                    segmentValue.RouteMaterialId = null;
+                                if (segmentValue.FastenersRouteId == id)
+                                    segmentValue.FastenersRouteId = null;
+                            }
+                            await _context.SaveChangesAsync();
+                        }
+                        catch
+                        {
+                            await transaction.RollbackAsync();
+                            return 0;
+                        }
+                    }
+
+
                 }
                 else
                 {
