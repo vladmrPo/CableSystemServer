@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
 
-//ПОДПРАВИТЬ ВСЕ ПЕРЕМЕННЫЕ. СИНХРОНИЗИРОВАТЬ С ПРОЕКТОМ!!!!!!!!!!!!!!!!!! 2026/04/09 - контроллер поправил исходя из существующих данных, надо доделать принятие проекта по которому выгружать данные
 
 namespace CableSystem.Server.Controllers
 {
@@ -17,23 +16,15 @@ namespace CableSystem.Server.Controllers
         private readonly AppDbContext _context;
         private readonly IExportExcelReport2Service _excelService;
 
-        /*
-        public ExportController(AppDbContext context)
-        {
-            _context = context;
-        }
-        */
-
         public ExportController(AppDbContext context, IExportExcelReport2Service excelService)
         {
             _context = context;
             _excelService = excelService; // Инициализируем наш сервис
         }
 
-        [HttpGet("excel/byProject")] //переименовать!!!!!!!!!!!!!!!!!!
+        [HttpGet("excel/byProject")] 
         public async Task<IActionResult> ExportToExcel(int projectId, [FromQuery] string mode = "full")
-        {
-            
+        {            
             // 1.Загружаем данные
             var cables = await _context.CableRoutes
                 .Include(r => r.Segments)
@@ -41,7 +32,7 @@ namespace CableSystem.Server.Controllers
                 .AsNoTracking()
                 .ToListAsync();
 
-            // 2. ЗАГРУЖАЕМ ДАННЫЕ ИЗ НОВОЙ ТАБЛИЦЫ (ваши route_segments)
+            // 2. ЗАГРУЖАЕМ ДАННЫЕ ИЗ НОВОЙ ТАБЛИЦЫ (route_segments)
             var routeSegments = await _context.RouteSegments
                 .Where(s => s.ProjectId == projectId)
                 .OrderBy(s => s.SegmentLevel)
@@ -145,18 +136,6 @@ namespace CableSystem.Server.Controllers
             }
         }
 
-        /*
-        private void BuildFullReport3(IXLWorksheet ws, List<VFullSegmentList> segments, string projTitle)
-        {
-            //Создание таблицы
-            public enum ColumnKey
-            {
-
-            }
-
-        }
-        */
-
         private void BuildFullReport(IXLWorksheet ws, List<CableRoute> cables, string projTitle)
         {
             int currentRow = 4;
@@ -210,12 +189,7 @@ namespace CableSystem.Server.Controllers
             ws.Cell(3, 12).Value = "Отметка";
             ws.Cell(3, 13).Value = "RevitId";
             ws.Cell(3, 14).Value = "№Участка в Revit";
-            /*
-            var indexHead = ws.Range(1, 10, 3, 10).Merge().Value = "Номер участка";
-            var layingHead = ws.Range(1, 11, 3, 11).Merge().Value = "Способ прокладки";
-            var levelHead = ws.Range(1, 12, 3, 12).Merge().Value = "Уровень/отметка";
-            var revitIdHead = ws.Range(1, 13, 3, 13).Merge().Value = "RevitId";
-            */
+          
             ws.Range(1, 1, 3, 14).Style
                     .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center) // По центру (горизонталь)
                     .Alignment.SetVertical(XLAlignmentVerticalValues.Center)     // По середине (вертикаль)
@@ -236,8 +210,7 @@ namespace CableSystem.Server.Controllers
             ws.Cell(3, 8).Style.Alignment.SetWrapText();
 
             foreach (var cable in cables)
-            {           
-
+            {       
                 // --- СТРОКА КАБЕЛЯ  ---
                 var cableCell = ws.Cell(currentRow, 1);
                 cableCell.Value = cable.CableTag;
@@ -269,7 +242,7 @@ namespace CableSystem.Server.Controllers
             if (currentRow > 4)
             {
                 var dataRange = ws.Range(4, 1, currentRow - 1, 14);
-                //ws.Range(4, 1, currentRow - 1, 13).Style.Border.SetInsideBorder(XLBorderStyleValues.Thin);
+
                 // 1. Внутренние линии (сетка)
                 dataRange.Style.Border.SetInsideBorder(XLBorderStyleValues.Thin);
 
@@ -280,22 +253,11 @@ namespace CableSystem.Server.Controllers
                 dataRange.Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
                 dataRange.Style.Alignment.SetVertical(XLAlignmentVerticalValues.Center);
             }
-            /*
-            ws.Range(4, 1, currentRow, 9).Style
-                    .Border.SetInsideBorder(XLBorderStyleValues.Thin)
-                    .Border.SetOutsideBorder(XLBorderStyleValues.Thin);
-            */                   
-            /*
-            ws.Range(4, 1, currentRow, 9).Style
-                .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center) // По центру (горизонталь)
-                .Alignment.SetVertical(XLAlignmentVerticalValues.Center);    // По середине (вертикаль)
-            */
-
         }
 
         private void BuildCablesOnly(IXLWorksheet ws, List<CableRoute> cables)
         {
-            // Тут будет простая плоская таблица только из cable_list
+            // таблица только из cable_list
             ws.Cell(1, 1).Value = "Марка кабеля";
             ws.Cell(1, 2).Value = "Длина";
             for (int i = 0; i < cables.Count; i++)

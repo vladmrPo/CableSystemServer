@@ -33,7 +33,6 @@ namespace CableSystem.Server.Services
                 .ToList();
 
             return CablePropertiesDto;
-
         }
 
         public async Task<IEnumerable<CableTypeDto>> GetCableTypesAsync()
@@ -197,7 +196,6 @@ namespace CableSystem.Server.Services
             await _context.SaveChangesAsync();
 
             return newCableType.Id;
-
         }
 
         public async Task<int> CreateConduitTypeAsync(ConduitTypeDto dto)
@@ -220,7 +218,6 @@ namespace CableSystem.Server.Services
             await _context.SaveChangesAsync();
 
             return newConduitType.Id;
-
         }
 
         public async Task<int> CreateConduitSizeAsync(ConduitSizeDto dto)
@@ -243,7 +240,6 @@ namespace CableSystem.Server.Services
             await _context.SaveChangesAsync();
 
             return newConduitSize.Id;
-
         }
 
         public async Task<int> CreateManufacturerAsync(ManufacturerDto dto)
@@ -266,9 +262,6 @@ namespace CableSystem.Server.Services
             await _context.SaveChangesAsync();
 
             return newManufacturer.Id;
-
-        }
-
-       
+        }       
     }
 }

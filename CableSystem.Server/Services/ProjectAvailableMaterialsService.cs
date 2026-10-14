@@ -18,39 +18,6 @@ namespace CableSystem.Server.Services
 
         public async Task<IEnumerable<ProjectAvailableMaterialDto>> GetAvailableMaterialsByProjectIdAsync(int projectId)
         {
-            /*
-            return await _context.ProjectAvailableMaterials
-                .Where(p => p.IdProject == projectId)
-                //.Include(p => p.MaterialRegistry)
-                .Select(p => new ProjectAvailableMaterialDto
-                {
-                    Id = p.Id,
-                    IdProject = p.IdProject,
-                    IdMaterialsRegistry = p.IdMaterialsRegistry,
-                                        
-                    ParameterMaterial = "{}",
-
-                    MaterialType = p.MaterialRegistry !=null ? p.MaterialRegistry.MaterialType : "Тип материала не найден",
-
-                    NameMaterial = p.MaterialRegistry.MaterialType !=null ?  switch
-                    {
-                        "cable" => p.MaterialRegistry.CableCatalog.NameMaterial ?? "Название кабеля не найдено",
-                        "conduit" => p.MaterialRegistry.ConduitCatalog.NameMaterial ?? "Название металлорукава не найдено",
-                        "fastener_kit" or "fastener_single" => p.MaterialRegistry.FastenerCatalog.NameMaterial ?? "Название крепежа не найдено",
-                        _ => "Неизвестный тип материала"
-                    },
-
-
-                    
-                    NameManufacturer = p.MaterialRegistry.MaterialType == "cable"
-                    ? (p.MaterialRegistry != null && p.MaterialRegistry.CableCatalog != null && p.MaterialRegistry.CableCatalog.Manufacturer != null 
-                    ? p.MaterialRegistry.CableCatalog.Manufacturer.NameManufacturer : "Производитель не найден") 
-                    : (p.MaterialRegistry.MaterialType == "conduit"
-                    ? (p.MaterialRegistry != null && p.MaterialRegistry.ConduitCatalog != null && p.MaterialRegistry.ConduitCatalog.Manufacturer != null
-                    ? p.MaterialRegistry.ConduitCatalog.Manufacturer.NameManufacturer : "Производитель не найден")
-                    : "Производитель не найден"),
-                    */
-
                 var rowData = await _context.ProjectAvailableMaterials
                 .AsNoTracking()
                 .Where(p => p.IdProject == projectId)
@@ -97,8 +64,7 @@ namespace CableSystem.Server.Services
             .ToList();
 
             return availableMaterialsDto;
-        }
-              
+        }              
 
         public async Task<(bool IsSuccess, string ErrorMessage)> SaveAvailableMaterialsBatchAsync(List<ProjectAvailableMaterialDto> dtos)
         {
@@ -128,27 +94,7 @@ namespace CableSystem.Server.Services
                     .Where(m => !newRegistryIds.Contains(m.IdMaterialsRegistry))
                     .ToList();                            
 
-                /*
-                var oldMaterials = _context.ProjectAvailableMaterials.Where(p => p.IdProject == projectId)
-                    .ToList();
-
-                var newMaterials = dtos.Select(dto => new ProjectAvailableMaterial
-                {
-                    IdProject = dto.IdProject,
-                    IdMaterialsRegistry = dto.IdMaterialsRegistry
-                }).ToList();
-
-                var newMaterialsAdd = newMaterials                    
-                    .Where(m => !oldMaterials.Any(p => p.IdMaterialsRegistry == m.IdMaterialsRegistry))
-                    .ToList();
-
-                var oldMaterialsDelet = oldMaterials
-                    .Where(m => !newMaterials.Any(p=>p.IdMaterialsRegistry == m.IdMaterialsRegistry))
-                    .ToList();
-                */
-                _context.ProjectAvailableMaterials.RemoveRange(oldMaterialsDelet);
-
-              
+                _context.ProjectAvailableMaterials.RemoveRange(oldMaterialsDelet);              
 
                 await _context.ProjectAvailableMaterials.AddRangeAsync(newMaterialsAdd);
 
@@ -172,6 +118,5 @@ namespace CableSystem.Server.Services
                 throw; // Пробрасываем ошибку выше, чтобы ее залогировать или обработать
             }
         }
-
     }
 }

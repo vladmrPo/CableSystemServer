@@ -13,9 +13,6 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;        
     });
 
-//builder.Services.AddControllers();
-
-
 builder.Services.AddDbContext<AppDbContext>(OptionsBuilderConfigurationExtensions =>
 OptionsBuilderConfigurationExtensions.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 

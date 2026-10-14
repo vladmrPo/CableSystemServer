@@ -26,6 +26,5 @@ namespace CableSystem.Server.Models
 
         [Column("total_quantity")]
         public double TotalQuantity { get; set; }
-
     }
 }

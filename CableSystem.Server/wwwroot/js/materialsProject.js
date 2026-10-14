@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
-    // 1. ТЕСТОВЫЕ ДАННЫЕ (Имитация вашей будущей БД)
+    // 1. ТЕСТОВЫЕ ДАННЫЕ (Имитация БД)
     const fakeGlobalMaterials = [
         { idRegistry: 1, materialType: "Кабель", nameManufacturer: "Камкабель", nameMaterial: "Кабель ВВГнг-LS 3х2.5", unit: "м", parametersMaterial: '{"outerDiameter": 10.2, "cores": 3}' },
         { idRegistry: 2, materialType: "Кабель", nameManufacturer: "Камкабель", nameMaterial: "Кабель ВВГнг-LS 3х1.5", unit: "м", parametersMaterial: '{"outerDiameter": 9.1, "cores": 3}' },
@@ -24,8 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
             
             // Инициализируем таблицы только при первом открытии окна, чтобы они правильно посчитали свои размеры
             if (!globalTable || !projectTable) {
-                initTables();
-                
+                initTables();                
             }
             loadProjectAvailableMaterials()
         };
@@ -39,7 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 3. ИНИЦИАЛИЗАЦИЯ ТАБЛИЦ TABULATOR
     function initTables() {
-        // Конфигурация колонок — выводим только Название и Производителя, как вы и просили
+        // Конфигурация колонок 
         const commonColumns = [
             {formatter: "rowSelection", titleFormatter: "rowSelection", width: 40, hoversort: false, headerSort: false}, // Чекбоксы для выбора строк
             {title: "Название материала", field: "nameMaterial", widthGrow: 3, headerFilter: false},
@@ -48,10 +47,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Левая таблица (Все материалы из БД)
         globalTable = new Tabulator("#table-global-materials", {
-            data: [], //fakeGlobalMaterials, // Загружаем тестовые данные
+            data: [], 
             layout: "fitColumns",
             height: "100%",
-            selectable: true, // Включаем возможность выделения строк
+            selectable: true, 
             columns: commonColumns,
             placeholder: "Данные не найдены"
         });
@@ -60,14 +59,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Правая таблица (Материалы проекта — изначально пустая)
         projectTable = new Tabulator("#table-project-materials", {
-            data: currentProjectAvailableMaterials, // Пустой массив на старте
+            data: currentProjectAvailableMaterials, 
             layout: "fitColumns",
             height: "100%",
             selectable: true,
             columns: commonColumns,
             placeholder: "Добавьте материалы в проект..."
         });
-
         // Подключаем логику к кнопкам переноса сразу после создания таблиц
         initTransferButtons();
         initFilterEvents();
@@ -82,17 +80,16 @@ document.addEventListener("DOMContentLoaded", () => {
         // Кнопка Добавить ➔
         if (btnAdd) {
             btnAdd.onclick = () => {
-                const selectedRowsData = globalTable.getSelectedData(); // Берем выделенные строки слева
-                const currentProjectData = projectTable.getData(); // Смотрим, что уже есть справа
+                const selectedRowsData = globalTable.getSelectedData(); 
+                const currentProjectData = projectTable.getData();
 
                 selectedRowsData.forEach(item => {
                     // Проверяем защиту от дубликатов по idRegistry
                     const isExist = currentProjectData.some(p => p.idMaterialsRegistry === item.idMaterialsRegistry);
                     if (!isExist) {
-                        projectTable.addData([item]); // Копируем строку в правую таблицу
+                        projectTable.addData([item]); 
                     }
                 });
-
                 globalTable.deselectRow(); // Снимаем выделение слева для красоты
             };
         }
@@ -102,7 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
             btnRemove.onclick = () => {
                 const selectedRows = projectTable.getSelectedRows(); // Находим выделенные строки справа
                 selectedRows.forEach(row => {
-                    row.delete(); // Стираем их только из правой таблицы
+                    row.delete(); // Стираем выделенные строки из правой таблицы
                 });
             };
         }
@@ -112,9 +109,7 @@ document.addEventListener("DOMContentLoaded", () => {
             btnSave.onclick = async () => {
                 const finalMaterialsList = projectTable.getData();
 
-                await saveProjectAvailableMaterials(finalMaterialsList);                
-                
-                //mModal.style.display = "none"; // Закрываем окно
+                await saveProjectAvailableMaterials(finalMaterialsList);  
             };
         }
     }
@@ -124,7 +119,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const typeSelect = document.getElementById("modal-filter-type");
         const manSelect = document.getElementById("modal-filter-manufacturer");
 
-         // 2. Очищаем старые списки, чтобы они не дублировались при повторном открытии окна
+        // 2. Очищаем старые списки, чтобы они не дублировались при повторном открытии окна
         typeSelect.innerHTML = '<option value="">Все типы</option>';
         manSelect.innerHTML = '<option value="">Все производители</option>';
 
@@ -187,19 +182,17 @@ document.addEventListener("DOMContentLoaded", () => {
     async function loadGlobalMaterials(){
         try{
             const response = await fetch('/api/materialRegistry/allMaterials');
-            // Обязательно проверяем, что сервер ответил успешно (код 200)
             if(!response.ok){
                 throw new Error(`Ощибка cервера: ${response.status}`)
-            }
-            // Парсим прилетевший JSON (список твоих ProjectAvailableMaterialDto)
+            }            
             const materialsRegistry = await response.json();
-            // Загружаем живые данные в левую таблицу
+           
             globalTable.setData(materialsRegistry);
-            // Передаем эти же живые данные в фильтры, чтобы они наполнились уникальными значениями!
+            // Передаем данные в фильтры, чтобы они наполнились уникальными значениями
             fillFiltersOptions(materialsRegistry);
         } catch(error){
             console.error("Не удалось загрузить материалы:", error);
-            // Меняем заглушку в таблице, чтобы пользователь понял, что сеть упала
+            // проверить на возможные ошибки !!!
            // globalTable.setPlaceholder("Ошибка при загрузке данных. Попробуйте позже.");
         }
     }
@@ -227,24 +220,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 body: JSON.stringify(preparedData)
             });
 
-            // Обязательно проверяем, что сервер ответил успешно (код 200)
             if(!response.ok){
                 throw new Error(`Ошибка cервера: ${response.status}`)
             }
 
-            // Если всё хорошо, выводим сообщение
             alert("Материалы проекта успешно сохранены в базе данных!");
-
-            // Закрываем модальное окно (mModal должно быть доступно в этой области видимости)
+            //закрытие модального окна
             if (mModal) {
                 mModal.style.display = "none";
             }
-
 
         } catch(error){
             console.error("Не удалось сохранить материалы проекта:", error);
             alert("Произошла ошибка при сохранении материалов. Попробуйте еще раз.");
         }
     }
-
 });

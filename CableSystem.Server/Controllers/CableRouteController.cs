@@ -22,14 +22,13 @@ namespace CableSystem.Server.Controllers
 
         public async Task<IActionResult> SyncSingleRoute(
                 [FromBody] CableRoute incomingRoute,
-               // [FromQuery] string currentLevel,
                 [FromQuery] bool recoverBox = false)
         {
             Console.WriteLine("--> ЗАПРОС ПОЛУЧЕН!");
             if (incomingRoute == null || incomingRoute.Segments == null)
                 return BadRequest("Данные кабеля или сегментов отсутствуют");
 
-            // Важно: проверяем, пришел ли IdProject из плагина
+            // Проверка, пришел ли IdProject из плагина
             if (incomingRoute.IdProject <= 0)
                 return BadRequest("Не указан ID проекта для привязки кабеля.");
 
@@ -39,8 +38,6 @@ namespace CableSystem.Server.Controllers
 
                 // 2. Ищем кабель в БД
                 Console.WriteLine($"--> Данные из плагина: Tag={incomingRoute.CableTag}, SegmentsCount={incomingRoute.Segments?.Count}");
-
-                //var existingRoute = _context.CableRoutes;
                 
                 var existingRoute = await _context.CableRoutes
                     .Include(r => r.Segments)

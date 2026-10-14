@@ -20,7 +20,6 @@ namespace CableSystem.Server.Data
         public DbSet<ProjectMaterial> ProjectMaterials { get; set; }
         public DbSet<VFullSegmentList> VFullSegmentList { get; set; }
         public DbSet<VProjectMaterialsSummary> VProjectMaterialsSummary { get; set; }
-        //добавлены в последний раз для создания формы заполнения каталогов
         public DbSet<Manufacturer> Manufacturers { get; set; }
         public DbSet<CableType> CableTypes { get; set; }
         public DbSet<ConduitType> ConduitTypes { get; set; }
@@ -31,8 +30,6 @@ namespace CableSystem.Server.Data
         public DbSet<CableCatalog> CableCatalogs { get; set; }
         public DbSet<ConduitCatalog> ConduitCatalogs { get; set; }
         public DbSet<FastenerCatalog> FastenerCatalogs { get; set; }
-
-
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -73,6 +70,5 @@ namespace CableSystem.Server.Data
 
             base.OnModelCreating(modelBuilder);
         }
-
     }
 }

@@ -132,14 +132,12 @@ async function saveData(cell, fieldName) {
                 alert("Ошибка сохранения: проверьте правильность ввода коэффициента.");
             }
         } catch (err) {
-            console.error("Ошибка при сохранении:", err);
-            // Опционально: можно вызвать refreshData(), если всё совсем плохо
+            console.error("Ошибка при сохранении:", err);           
         }
     }
 }
 
 //Функция сохранения материалов проекта
-//saveProjectMaterials(data.id, selectedValue)
 async function saveProjectMaterials(row, selectedValue, fieldName){
     console.log(`Зашли в async function saveProjectMaterials(element)`);
     try{
@@ -163,12 +161,9 @@ async function saveProjectMaterials(row, selectedValue, fieldName){
             const response = await fetch(`http://localhost:5170/api/projectMaterials/deleteSingle/${idProjectMaterial}`, {
             method: "DELETE",
             headers: {"Content-Type": "application/json"},
-            //body: JSON.stringify(idProjectMaterial)
             });
 
-            if(response.ok){
-                //const result = await response.json();
-                //if(result.idProjectMaterial)
+            if(response.ok){        
                 await row.update({
                     idProjectMaterial: null,
                     [fieldName]: null
@@ -178,41 +173,29 @@ async function saveProjectMaterials(row, selectedValue, fieldName){
                 console.error("Сервер не смог удалить материал");
             }  
             return;     
-        }            
-       
-        //const selectedMaterialId = rowElement.querySelector(".cable-select").value;
-        //const totalLength = calculateTotal(rowData.cableTag);
+        }    
 
-
-        //!!!idProjectMaterial - нет в DTO при загрузке в таблицу: исправить БД, models, DTO и пр. !!!
         const projectMaterialDto= {            
-            //id: 0,
             idProject: parseInt(rowData.idProject) || null,
             idMaterialsRegistry: parseInt(selectedValue),
             materialType: rowData.materialType,
             idProjectMaterial: parseInt(rowData.idProjectMaterial) || 0,
-            //nameMaterial: null,
-            //nameManufacturer: null,
             parameterMaterial: "{}",
             cableId: null,
             cableSegmentId: null,
             routeMaterialId: parseInt(rowData.routeMaterialId) || 0,
-            fastenersRouteId: parseInt(rowData.fastenersRouteId) || 0,
-            
-
+            fastenersRouteId: parseInt(rowData.fastenersRouteId) || 0,  
         };
         console.log(`сформировали projectMaterialDto`);
         
         if(rowData.type==="cable"){            
             projectMaterialDto.cableId = parseInt(rowData.id) ;
-            projectMaterialDto.idProject = null;
-            //projectMaterialDto.cableSegmentId = null ;            
+            projectMaterialDto.idProject = null;         
             projectMaterialDto.quantity = calculateTotal(rowData.cableTag);        
         }
- //ДОДЕЛАТЬ ФУНКЦИЮ, НАДО ПЕРЕДАВАТЬ В ПАРАМЕТР ВЫЗОВА ФУНКЦИИ НАЗВАНИЕ ИЗМЕНЯЕМОЙ ЯЧЕЙКИ И ВНУТРИ ИФА УЖЕ ТУТ ДЕЛАТЬ НЕСКОЛЬКО УСЛОВИЙ
+
         if(rowData.type==="segment"){  
-            console.log(`Зашли в if(rowData.type==="segment")`);                 
-            //projectMaterialDto.cableId = parseInt(rowData.cableId) || 0;
+            console.log(`Зашли в if(rowData.type==="segment")`); 
             projectMaterialDto.cableSegmentId = parseInt(rowData.id) ;  
             projectMaterialDto.idProject = null;       
             
@@ -226,7 +209,6 @@ async function saveProjectMaterials(row, selectedValue, fieldName){
             {
                 projectMaterialDto.idProjectMaterial = projectMaterialDto.fastenersRouteId;        
                 projectMaterialDto.quantity = calculateFastener(rowData.id);
-                //projectMaterialDto.projectAvailableFastenerRouteId = projectMaterialDto.idProjectMaterial;
             }
         }
 
@@ -273,18 +255,12 @@ async function updateProjectMaterials(){
                     projectMaterialDto.quantity = calculateTotal(rowData.cableTag);
                     allMaterialsDtos.push(projectMaterialDto);
                 }                       
-                continue; 
-                
+                continue;                 
             }
     
             if(rowData.type==="segment"){  
                 console.log(`Зашли в if(rowData.type==="segment")`);  
-                /*
-                console.log(`=== Отладка сегмента ID: ${rowData.id} ===`);
-                console.log("Сырые данные строки (rowData):", rowData);
-                console.log("Распарсенный routeMaterialId:", projectMaterialDto.routeMaterialId);
-                console.log("Распарсенный fastenersRouteId:", projectMaterialDto.fastenersRouteId); 
-                */
+                
                 projectMaterialDto.cableSegmentId = parseInt(rowData.id) ;      
                 
                 if(projectMaterialDto.routeMaterialId > 0)
@@ -305,6 +281,7 @@ async function updateProjectMaterials(){
                 }
             }
         }
+
         const response = await fetch("http://localhost:5170/api/projectMaterials/saveBatch", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
@@ -325,12 +302,8 @@ async function updateProjectMaterials(){
 async function updateSegmentsMaterial(projectId, segmentRowsData, projAvailableMaterialId, fieldName){
     try{
         const segmentsDtos = [];
-        //const allRows = table.getRows();
-        //const cableSegmentRows = segmentRowsData.getRows();
 
         for(const rowData of segmentRowsData){
-            //const rowData = row.getData();
-           // const projectMaterialDto = rowData;
             const dto = { ...rowData };
 
             switch (fieldName){
@@ -401,7 +374,6 @@ function calculateTotal(cableTag) {
             const len = parseFloat(item.length) || 0;
             
             // ЛОГИКА: если у сегмента своя галочка — берем его К, иначе берем К кабеля (который уже может быть глобальным)
-            //const finalK = item.useIndividualSegmentK ? (parseFloat(item.segmentK) || 1.0) : baseCableK;
             const segmentK = parseFloat(item.segmentReserveK);
             const finalK = (segmentK > 0) ? segmentK : baseCableK;
 
@@ -412,7 +384,6 @@ function calculateTotal(cableTag) {
     return totalSum.toFixed(2);
 }
 
-//!!!!!!! ДОДЕЛАТЬ ФУНК-Л ПОДСЧЕТА ДЛИНЫ МЕТАЛКИ С УЧЕТОТ КОЭФИЦИЕНТОВ (ПОСЛЕДНИЙ КУСОК: item => ...)
 function calculateSegmentMaterialLength(segmentId){
     const rows = table.getData();
     // 1. Глобальный уровень (из шапки HTML)
@@ -463,14 +434,12 @@ var table = new Tabulator("#cables-table", {
     selectable: true,
     placeholder: "Выберите объект и проект",
     
-        // Мы оставляем здесь только те колонки, которые относятся к кабелю
     columns: [
         {title: "Id", field: "id", width: 60, hozAlign: "center"},
         {title: "Маркировка кабеля", field: "cableTag", width: 100, hozAlign: "center"},
         {title: "Начало", field: "startRoute", width: 120, hozAlign: "left"},
         {title: "Конец", field: "endRoute", width: 120, hozAlign: "left"},
         
-        // ВЕРНУЛИ КОЛОНКУ: Выбор марки кабеля (как была в rowFormatter)
         {title: "Кабель", field: "idAvailableMaterial", width: 350, headerSort: false,
             formatter: function(cell) {
                 const data = cell.getData();
@@ -503,8 +472,10 @@ var table = new Tabulator("#cables-table", {
             }
         },
 
-        // ВЕРНУЛИ КОЛОНКУ: Коэффициент запаса кабеля
         {title: "К.запас", field: "cableReserveK", width: 80, hozAlign: "center", 
+
+
+            //изменить шаг коэффициента на 0.1 
             editor: "number", editorParams: {step: 0.01},
             cellEdited: async function(cell) {
                 const row = cell.getRow();
@@ -542,7 +513,7 @@ var table = new Tabulator("#cables-table", {
             }
         },
 
-        // КНОПКА: Управление шторкой редактирования участков
+        // КНОПКА: Управление панелью редактирования участков
         {
             title: "Участки", 
             width: 90, 
@@ -592,14 +563,12 @@ var table = new Tabulator("#cables-table", {
             }
         }
     ],
-     // Модифицированный rowFormatter: теперь он просто красит кабели и скрывает строки-сегменты,
-    // чтобы они не мешались в главном журнале (ведь они теперь будут жить справа!)
+     //rowFormatter скрывает строки-сегменты в левой таблице
     rowFormatter: function(row) {
         const data = row.getData();
         const el = row.getElement();
 
         if (data.type === "segment") {
-            // Прячем сегменты из левой таблицы, так как они переезжают в правую панель
             el.style.display = "none";
             return;
         }
@@ -614,19 +583,18 @@ var table = new Tabulator("#cables-table", {
     }
 });
 
-
     function openCableEditPanel(cableData) {
         currentEditingCableData = cableData;
 
         const leftPanel = document.getElementById("left-panel");
         const rightPanel = document.getElementById("right-panel");
 
-        // Плавно сжимаем левую панель до 35%
+        // сжатие левой панели до 35%
         leftPanel.style.setProperty("width", "20%", "important");
         leftPanel.style.setProperty("max-width", "20%", "important");
         leftPanel.style.setProperty("flex", "0 0 20%", "important");
 
-        // Плавно разворачиваем правую панель на 65%
+        // раскрытие правой панели на 65%
         rightPanel.style.setProperty("display", "flex", "important");
         rightPanel.style.setProperty("flex-direction", "column", "important");
         rightPanel.style.setProperty("width", "80%", "important");
@@ -638,8 +606,7 @@ var table = new Tabulator("#cables-table", {
         rightPanel.style.setProperty("padding", "15px", "important");
         rightPanel.style.setProperty("box-sizing", "border-box", "important");
 
-        // Скрываем колонки в левом журнале
-        
+        //сворачивание колонок в левой таблице        
         table.hideColumn("startRoute");
         table.hideColumn("endRoute");
         table.hideColumn("idAvailableMaterial");
@@ -678,9 +645,9 @@ var table = new Tabulator("#cables-table", {
         // 1. Слушатель для массового выбора Кабеленесущей системы (КНС)
         bulkConduit.addEventListener("change", async (e) => {
             const selectValue = e.target.value;
-            if (!selectValue) return; // Если выбрали обратно пустую строку "-- Не выбран --", ничего не делаем
+            if (!selectValue) return; // при выборе обратно пустой строки "-- Не выбран --", ничего не происодит
 
-            const projectAvailableRouteMaterialId = parseInt(selectValue); // ID доступного материала проекта (projectAvailable...Id)
+            const projectAvailableRouteMaterialId = parseInt(selectValue); 
             
             const segmentRowsData = segmentsTable.getData(); 
 
@@ -697,7 +664,7 @@ var table = new Tabulator("#cables-table", {
             
             console.log(`Групповой выбор КНС: projectAvailableRouteMaterialId=${projectAvailableRouteMaterialId}`);
 
-            // После выполнения всей логики сбрасываем селект визуально в дефолт
+            // после выбора селект сбрасывается в дефолт
             bulkConduit.value = "";
         });
 
@@ -723,7 +690,7 @@ var table = new Tabulator("#cables-table", {
             
             console.log(`Групповой выбор КНС: projectAvailableFastenersRouteId=${projectAvailableFastenersRouteId}`);
 
-            // После выполнения всей логики сбрасываем селект визуально в дефолт
+            // после выбора селект сбрасывается в дефолт
             bulkConduit.value = "";
         });
         
@@ -746,13 +713,12 @@ function closeCableEditPanel() {
     leftPanel.style.setProperty("max-width", "100%", "important");
     leftPanel.style.setProperty("flex", "1 1 auto", "important");
 
-    // Полностью гасим и скрываем правую панель
+    // Полностью скрываем правую панель
     rightPanel.style.setProperty("width", "0", "important");
     rightPanel.style.setProperty("max-width", "0", "important");
     rightPanel.style.setProperty("display", "none", "important");
-
-    // Возвращаем столбцы в левый журнал
     
+    // Возвращаем столбцы в левый журнал
     table.showColumn("startRoute");
     table.showColumn("endRoute");
     table.showColumn("idAvailableMaterial");
@@ -763,10 +729,9 @@ function closeCableEditPanel() {
 
     // Слушатель для кнопки закрытия шторки на HTML-странице
     document.getElementById("btn-close-edit-panel").addEventListener("click", closeCableEditPanel);
-
     
 
-    // 3.1 Инициализация ПРАВОЙ таблицы (Исключительно для сегментов/участков)
+    // 3.1 Инициализация ПРАВОЙ таблицы (сегменты кабельной трассы)
     segmentsTable = new Tabulator("#segments-table", {
         layout: "fitColumns",
         height: "350px", // Фиксируем высоту, чтобы внутри шторки был аккуратный скролл
@@ -793,18 +758,15 @@ function closeCableEditPanel() {
                             
                             const leftSegmentRow = table.getRows().find(r=>r.getData().type ==="segment" && r.getData().id === rowData.id);
                             leftSegmentRow.delete(); 
-                            // Мягко обновляем Итого в левой таблице кабелей
+                            // обновляем Итого в левой таблице кабелей?
                             const leftRow = table.getRows().find(r => r.getData().type === "cable" && r.getData().cableTag === tag);
                             if (leftRow) {
                                 const newTotal = calculateTotal(tag);
                                 await leftRow.update({ calculatedLength: newTotal });
                                 await syncCableLength(leftRow.getData());
                             }
-// !!!!!!!!!!!!!!!!!!! синхронизировать данные сегментов из правой ТщвуАшдеукблю с левой, так как в  левой остаются старый сегмент до удаления
                             
                             //Для обновления отрисовки таблиц
-                            //-------------------------------
-                            // Чтобы не закрывать шторку, мы делаем хитрый фокус:
                             // 1. Загружаем свежие данные с сервера
                             if (!currentEditingCableData) return;
                             const cableData = currentEditingCableData; 
@@ -812,11 +774,11 @@ function closeCableEditPanel() {
 
                             await updateProjectMaterials();
                             
-                            // 2. Находим этот же кабель в обновленном списке
+                            // 2. Находим кабель в обновленном списке
                             const updatedAllRows = table.getData();
                             const refreshedCableData = updatedAllRows.find(item => item.type === "cable" && item.id === cableData.id);
                             
-                            // 3. Переоткрываем панель с новыми данными, чтобы инженер сразу увидел новый участок внизу списка!
+                            // 3. Переоткрываем панель с новыми данными и новым сегментом
                             if (refreshedCableData) {
                                 openCableEditPanel(refreshedCableData);
                             }
@@ -826,8 +788,7 @@ function closeCableEditPanel() {
                                 } catch (err) {
                                     console.error("Ошибка:", err);
                                 }
-                            }
-                            //-------------------------------
+                            }                            
             },
             {title: "Id", field: "id", width: 50, hozAlign: "center"},
             {title: "№", field: "revitSegmentTag", width: 60, hozAlign: "center"},
@@ -853,8 +814,7 @@ function closeCableEditPanel() {
                     return !cell.getRow().getData().revitId; 
                 },
                 cellEdited: async function(cell) {
-                    await saveData(cell);     
-                    
+                    await saveData(cell);                         
 
                     const data = cell.getRow().getData();
                     const newValue = cell.getValue();
@@ -950,9 +910,7 @@ function closeCableEditPanel() {
 
                         if (leftSegmentRow) {
                             await leftSegmentRow.update(row.getData());
-                        }
-                        
-
+                        }                  
                     });
                     return select;
                 }
@@ -1003,7 +961,7 @@ function closeCableEditPanel() {
         // Ссылаемся на данные кабеля, который сейчас открыт в шторке
         const cableData = currentEditingCableData; 
         
-        // Создаем новый "пустой" сегмент (Твоя оригинальная структура)
+        // Создание нового "пустого" сегмента
         const newSegment = {
             idCableRoute: cableData.id,
             length: 1.0,           // Стандартная длина
@@ -1032,7 +990,6 @@ function closeCableEditPanel() {
             if (response.ok) {
                 console.log("Новый участок успешно добавлен в БД");
                 
-                // Чтобы не закрывать шторку, мы делаем хитрый фокус:
                 // 1. Загружаем свежие данные с сервера
                 await refreshData(currentProjectId);
                 
@@ -1051,7 +1008,7 @@ function closeCableEditPanel() {
  
                  await updateProjectMaterials();
 
-                // 3. Переоткрываем панель с новыми данными, чтобы инженер сразу увидел новый участок внизу списка!
+                // 3. Переоткрываем панель с новыми данными и участком
                 if (refreshedCableData) {
                     openCableEditPanel(refreshedCableData);
                 }
@@ -1086,12 +1043,12 @@ async function syncCableLength(cableData) {
     }
 }
 
-// 4. Функция для загрузки данных с сервера (когда C# BacglobalKend будет готов)
+// 4. Функция для загрузки данных с сервера
 async function refreshData(projectId) {
     if (!projectId) return;
     try {
-        currentProjectId = projectId; // Обновляем глобальный ID
-        // 1. Загружаем настройки (не ждем кабелей)
+        currentProjectId = projectId;
+        // 1. Загружаем настройки
         await loadProjectSettings(projectId);
 
         const response = await fetch(`http://localhost:5170/api/cableManager/journal/${projectId}`);
@@ -1141,12 +1098,10 @@ document.querySelectorAll('.column input').forEach(input => {
             }
         }
         catch(err) {
-            console.error("Ошибка сети:", err);
-            
-        }
-        
+            console.error("Ошибка сети:", err);            
+        }        
 
-                // 3. ОБНОВЛЯЕМ ВСЕ КАБЕЛИ В БД
+        // 3. ОБНОВЛЯЕМ ВСЕ КАБЕЛИ В БД
         const cableRows = table.getRows().filter(r => r.getData().type === "cable");
 
         for (const cRow of cableRows) {
@@ -1156,17 +1111,15 @@ document.querySelectorAll('.column input').forEach(input => {
             // Обновляем данные в памяти таблицы
             await cRow.update({ calculatedLength: newTotal });
 
-            // Отправляем обновленный кабель в БД через "тихую" функцию
+            // Отправляем обновленный кабель в БД
             await syncCableLength(cRow.getData());
         }
         
         console.log("Все кабели пересчитаны и сохранены в БД с учетом глобального К");
 
         await updateProjectMaterials();   
-        table.redraw(true); 
-
-    })
-        
+        table.redraw(true);
+    })        
 });
 
 
@@ -1193,7 +1146,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     throw new Error(`Ошибка сервера: ${response.status}`);
                 }
 
-                // 3. Важно: скачиваем полученный файл
+                // 3скачиваем полученный файл
                 const blob = await response.blob();
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
@@ -1248,7 +1201,7 @@ document.addEventListener("DOMContentLoaded", () => {
         saveCableBtn.onclick = async () => {
             // 1. Собираем данные из полей модального окна
             const cableTag = document.getElementById("modal-cable-tag").value;
-            const cableType = document.getElementById("modal-cable-type").value;
+            const cableType = document.getElementById("modal-cable-type").value; // удалить строку
             const startRoute = document.getElementById("modal-cable-start").value;
             const endRoute = document.getElementById("modal-cable-end").value;
 
@@ -1258,14 +1211,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            // 2. Формируем объект по структуре вашего контроллера (CableRoute)
+            // 2. Формируем объект (CableRoute)
             const newCable = {
-                idProject: parseInt(currentProjectId), // Привязка к проекту
+                idProject: parseInt(currentProjectId),
                 cableTag: cableTag,
                 cableType: cableType,
                 startRoute: startRoute,
                 endRoute: endRoute,
-                segments: [] // Создаем без сегментов, как и договаривались
+                segments: [] // Создание без сегментов
             };
 
             try {
@@ -1284,7 +1237,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     document.getElementById("modal-cable-tag").value = "";
                     document.getElementById("modal-cable-type").value = "";
                     
-                    // 5. Обновляем таблицу, чтобы увидеть новый кабель
+                    // 5. Обновляем таблицу
                     refreshData(currentProjectId); 
                 } else {
                     const errorText = await response.text();
@@ -1334,7 +1287,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     if (response.ok) {
                         console.log("Журнал проекта очищен");
-                        // Обновляем данные в таблице (она станет пустой)
+                        // Обновляем данные в таблице
                         refreshData(currentProjectId); 
                         alert("Журнал проекта успешно удален.");
                     } else {
@@ -1346,8 +1299,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     alert("Не удалось связаться с сервером.");
                 }
             }
-        });
-            
+        });            
             //Блок удаления конец
 
 
@@ -1374,12 +1326,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const projectId = e.target.value;
         if (projectId) {
             console.log("Выбран проект ID:", projectId);
-            // Здесь будет вызов функции обновления Tabulator: 
-            // updateTable(projectId);
-            // 1. Сохраняем ID в глобальную переменную (чтобы настройки знали куда сохраняться)
+           
             currentProjectId = projectId; 
             
-            // 2. ВЫЗЫВАЕМ функцию загрузки данных (она у вас описана ниже в коде)
             await loadProjectAvailableMaterials();
             refreshData(projectId); 
         }
@@ -1397,8 +1346,8 @@ async function loadObjects() {
 
         objects.forEach(obj => {
             const option = document.createElement("option");
-            option.value = obj.id; // Проверьте регистр (id или Id в JSON)
-            option.textContent = obj.nameObject; // Соответствует вашему C# полю
+            option.value = obj.id; 
+            option.textContent = obj.nameObject; 
             select.appendChild(option);
         });
     } catch (error) {
@@ -1431,7 +1380,6 @@ async function loadProjects(objectId) {
 }
 
 //БЛОК СОЗДАНИЯ ОБЪЕКТОВ И ПРОЕКТА НАЧАЛО
-
 //ОКНО СОЗДАНИЯ ОТКРЫТИЕ И ЗАКРЫТИЕ
 document.addEventListener("DOMContentLoaded", () => {
     const hModal = document.getElementById("hierarchy-modal");
@@ -1440,7 +1388,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (btnOpen && hModal) {
         btnOpen.onclick = () => {
-            console.log("Кнопка нажата!"); // Проверка в консоли (F12)
+            console.log("Кнопка нажата!"); 
             hModal.style.display = "block";
             
             // Синхронизация списка объектов
@@ -1513,13 +1461,13 @@ document.getElementById("btn-save-project").onclick = async () => {
 };
 //БЛОК СОЗДАНИЯ ОБЪЕКТОВ И ПРОЕКТА КОНЕЦ
 
-//БЛОК НАЧАЛО создания слушателя открытия СПРАВОЧНИКА МАТЕРИАЛОВ в новой/этой же вкладки 
+//БЛОК НАЧАЛО создания слушателя открытия СПРАВОЧНИКА МАТЕРИАЛОВ в новой/этой же вкладке 
 document.addEventListener("DOMContentLoaded", () => {
     const btnOpen = document.getElementById("btn-open-registry-materials");
     
     if (btnOpen) {
         btnOpen.onclick = () => {
-            console.log("Открытие справочника материалов. Кнопка нажата!"); // Проверка в консоли (F12)
+            console.log("Открытие справочника материалов. Кнопка нажата!"); 
                         
            const url = currentProjectId
             ? `materialsRegistry.html?projectId=${encodeURIComponent(currentProjectId)}`
@@ -1528,13 +1476,6 @@ document.addEventListener("DOMContentLoaded", () => {
     window.location.href = url;
         };
     }
-    /*
-    if (btnClose) {
-        btnClose.onclick = () => {
-            hModal.style.display = "none";
-        };
-    }
-    */
 });
 //БЛОК КОНЕЦ создания слушателя открытия СПРАВОЧНИКА МАТЕРИАЛОВ в новой/этой же вкладки 
 
@@ -1543,20 +1484,16 @@ document.addEventListener("DOMContentLoaded", () => {
     async function loadProjectAvailableMaterials(){
         try{
             const response = await fetch(`/api/ProjectAvailableMaterials/project/${currentProjectId}`);
-            // Обязательно проверяем, что сервер ответил успешно (код 200)
             if(!response.ok){
                 throw new Error(`Ошибка cервера: ${response.status}`)
             }
-            // Парсим прилетевший JSON (список твоих ProjectAvailableMaterialDto)
             const projectAvailableMaterials = await response.json();
-            // Загружаем живые данные в левую таблицу
+            
             currentProjectAvailableMaterials = projectAvailableMaterials;
-            //projectTable.setData(projectAvailableMaterials);
-            // Передаем эти же живые данные в фильтры, чтобы они наполнились уникальными значениями!
-            //fillFiltersOptions(projectAvailableMaterials);
+        
         } catch(error){
             console.error("Не удалось загрузить материалы проекта:", error);
-            // Меняем заглушку в таблице, чтобы пользователь понял, что сеть упала
+            // Возможно есть баг, перепроверить и исправить
            // globalTable.setPlaceholder("Ошибка при загрузке данных. Попробуйте позже.");
         }
     }
@@ -1564,19 +1501,14 @@ document.addEventListener("DOMContentLoaded", () => {
     //Загрузка допустимых кабелей для выбора его в строке кабеля
     function loadProjectAvailableMaterialsByType(idCurrentAvailableMaterial, type){
         const availableMaterials = currentProjectAvailableMaterials.filter(m => type.includes(m.materialType));
-        //const availableMaterials = currentProjectAvailableMaterials.filter(m => m.materialType === type);
-        //console.log(idCurrentAvailableMaterial);
-        //console.log(type);
-        //console.log(availableMaterials);
+        
         const isNoneSelected = (!idCurrentAvailableMaterial) ? "selected" : "";
-        //console.log(isNoneSelected);
+
         let optionsHtml = `<option value="" ${isNoneSelected}>-- Не выбран --</option>`;
 
         optionsHtml+=availableMaterials.map( m =>{
             const isSelected = (m.id == idCurrentAvailableMaterial) ? "selected" : "";
-            //console.log(m.id);
-            //console.log(idCurrentAvailableMaterial);
-            //console.log(isSelected);
+
             return `<option value="${m.id}" data-registry="${m.idMaterialsRegistry}" ${isSelected}>${m.nameMaterial}</option>`;
         }).join('');   
         

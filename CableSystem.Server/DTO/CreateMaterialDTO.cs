@@ -2,12 +2,10 @@
 {
     public class CreateMaterialDTO
     {
-        // cable | conduit | fastener_kit | fastener_single
         public string MaterialType { get; set; }
         public int ManufacturerId { get; set; }
         public string NameMaterial { get; set; }
         public string? Sku { get; set; }
-
         // Заполнен ровно один из трёх блоков — по MaterialType
         public CreateCableDto? Cable { get; set; }
         public CreateConduitDto? Conduit { get; set; }

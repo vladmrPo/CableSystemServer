@@ -41,7 +41,6 @@ namespace CableSystem.Server.Services
         Comment
     }
 
-
     public class ExcelColumnConfig
     {
         public ColumnKey Key { get; set; }
@@ -215,7 +214,6 @@ namespace CableSystem.Server.Services
                     dateRange.Value = $"Дата выгрузки: {DateTime.Now:dd.MM.yyyy HH:mm}";
                     dateRange.Style.Font.SetItalic().Font.SetFontSize(9).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Left);
 
-
                     var projReserveK = ws.Range(3, infoStartCol, 3, infoStartCol + 3).Merge();
                     projReserveK.Value = $"Общий коэф.запаса: {globalCableK}";
                     projReserveK.Style.Font.SetBold().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Left);
@@ -230,7 +228,6 @@ namespace CableSystem.Server.Services
                         .Font.SetBold()
                         .Border.SetInsideBorder(XLBorderStyleValues.Thin)
                         .Border.SetOutsideBorder(XLBorderStyleValues.Thin);
-
 
                     ws.SheetView.FreezeRows(3);
 
@@ -280,11 +277,9 @@ namespace CableSystem.Server.Services
                         .Border.SetInsideBorder(XLBorderStyleValues.Thin)
                         .Border.SetOutsideBorder(XLBorderStyleValues.Thin);
 
-
                     ws.SheetView.FreezeRows(3);
 
                     break;
-
             }
         }
 
@@ -320,9 +315,6 @@ namespace CableSystem.Server.Services
                             // --- СТРОКА КАБЕЛЯ ---
                         if (segment.CableTag != lastSegment.CableTag || currentRow == 4)
                         {
-                            //if (currentRow > 4)
-                            //    currentRow++;
-
                             ws.Cell(currentRow, GetCol(columns, ColumnKey.CableTag)).Value = segment.CableTag;
                             ws.Cell(currentRow, GetCol(columns, ColumnKey.StartRoute)).Value = segment.StartRoute;
                             ws.Cell(currentRow, GetCol(columns, ColumnKey.EndRoute)).Value = segment.EndRoute;
@@ -342,7 +334,6 @@ namespace CableSystem.Server.Services
 
                         if (typeExport == "full_segment_list")
                         {
-                            // --- СПИСОК СЕГМЕНТОВ ---
                             ws.Cell(currentRow, GetCol(columns, ColumnKey.CableTag)).Value = segment.CableTag;
                             ws.Cell(currentRow, GetCol(columns, ColumnKey.CableQuantity)).Value = segment.Length;
                             ws.Cell(currentRow, GetCol(columns, ColumnKey.RevitSegmentTag)).Value = segment.RevitSegmentTag;
@@ -368,15 +359,11 @@ namespace CableSystem.Server.Services
                         dataRange.Style.Alignment.SetVertical(XLAlignmentVerticalValues.Center);
                     }
 
-
                     break;
-
 
                 default:
                     break;
             }
-
-
         }
 
 

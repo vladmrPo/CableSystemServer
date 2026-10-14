@@ -18,13 +18,12 @@ namespace CableSystem.Server.Controllers
             _context = context;
         }
         [HttpPost]
-        public async Task<IActionResult> PostRouteSegments([FromBody] List<RouteSegment> incomingRouteSegments) //System.Text.Json.JsonElement rawJson, 
+        public async Task<IActionResult> PostRouteSegments([FromBody] List<RouteSegment> incomingRouteSegments)
         {
             Console.WriteLine("Запрос получен");
             Console.WriteLine($"Количество распознанных сегментов: {incomingRouteSegments?.Count ?? -1}");
             Console.WriteLine("Сырой JSON получен:");
-            //Console.WriteLine(rawJson.GetRawText());
-            if (incomingRouteSegments==null || !incomingRouteSegments.Any())  //incomingRouteSegments.Count==0)
+            if (incomingRouteSegments==null || !incomingRouteSegments.Any())  
             {
                 Console.WriteLine("зашли в первый if данные не получены");
                 return BadRequest("Данные не получены");
@@ -49,27 +48,11 @@ namespace CableSystem.Server.Controllers
                 // Те, у которых его нет (созданные через веб), нам для синхронизации с плагином не нужны.
                 var existingSegments = await _context.RouteSegments
                     .Where(s => s.ProjectId == currentProjectId && s.RevitId != null)
-                    .ToDictionaryAsync(s => s.RevitId!); // '!' сообщает компилятору, что мы отфильт
-
-                /*
-                var existingSegments = await _context.RouteSegments
-                    .Where(s => s.ProjectId == currentProjectId)
-                    .ToDictionaryAsync(s => s.RevitId);
-                */
-                // 1. Присваиваем ProjectId, если плагин его не прислал (опционально)
-                // Или проверяем, что все сегменты относятся к одному проекту
+                    .ToDictionaryAsync(s => s.RevitId!); // '!' сообщает компилятору, что отфильтровали
 
                 // 2. Логика обработки: либо просто добавляем, либо обновляем существующие
                 foreach (var segment in incomingRouteSegments)
                 {
-                    /*
-                    // 2. Ищем сегмент, который совпадает И по GUID, И по ProjectId
-                    var existing = await _context.RouteSegments
-               .FirstOrDefaultAsync(s => s.RevitId == segment.RevitId
-                                      && s.ProjectId == currentProjectId);
-                    */
-
-
                     if (existingSegments.TryGetValue(segment.RevitId, out var existing))
                     {
                         // Обновляем данные
@@ -78,7 +61,6 @@ namespace CableSystem.Server.Controllers
                         existing.LayingMethod = segment.LayingMethod;
                         existing.SegmentLevel = segment.SegmentLevel;
                         existing.ProjectId = segment.ProjectId;
-                        //_context.RouteSegments.Update(existing); //не вызываем Update() здесь, EF сам увидит изменения
                     }
                     else
                     {
@@ -101,8 +83,6 @@ namespace CableSystem.Server.Controllers
                 // Логируем ошибку
                 return StatusCode(500, $"Ошибка при сохранении: {ex.Message}");
             }
-            //Console.WriteLine($"Получено сегментов трассы из Revit: {incomingRouteSegments.Count}");
-            //return Ok(new { message = "Данные успешно приняты сервером!" });
         }
     }
 }

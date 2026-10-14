@@ -19,7 +19,6 @@ namespace CableSystem.Server.Controllers
             _context = context;
         }
 
-        // GET: api/cables/table/5 (где 5 - id проекта)
         [HttpGet("journal/{projectId}")]
         public async Task<ActionResult<List<ICableTableItemDto>>> GetProjectTable(int projectId)
         {
@@ -79,7 +78,6 @@ namespace CableSystem.Server.Controllers
 
             // Обновляем только разрешенные поля
             cable.CableTag = dto.CableTag;
-            //cable.IdCableMark = dto.IdCableMark; //!!!!!!ДОДЕЛАТЬ ПЕРЕДАЧУ
             cable.StartRoute = dto.StartRoute;
             cable.EndRoute = dto.EndRoute;
             cable.IdAvailableMaterial = dto.IdAvailableMaterial;
@@ -88,7 +86,7 @@ namespace CableSystem.Server.Controllers
             cable.CableReserveK = dto.CableReserveK;
 
             await _context.SaveChangesAsync();
-            //return NoContent();
+
             return Ok(cable);
         }
 
@@ -98,11 +96,6 @@ namespace CableSystem.Server.Controllers
         {
             var segment = await _context.CableRouteSegments.FindAsync(id);
             if (segment == null) return NotFound();
-
-
-            //!!!!!!!Выполнить запись этих полей через серверную часть для сохранения материалов проекта, прямо от туда записать в нужную таблицу
-            //segment.RouteMaterialId = dto.RouteMaterialId;
-            //segment.FastenersRouteId = dto.FastenersRouteId;
 
             // Обновляем только разрешенные поля
             if (segment.RevitId == null)
@@ -124,7 +117,7 @@ namespace CableSystem.Server.Controllers
             segment.SegmentReserveK = 0;
         
             await _context.SaveChangesAsync();
-            //return NoContent();
+
             return Ok(segment);
         }
 
@@ -142,9 +135,6 @@ namespace CableSystem.Server.Controllers
             using var transaction = await _context.Database.BeginTransactionAsync();
 
             var dtoIds = dtos.Select(d => d.Id).ToList();
-            /*
-              var dtoIds = dtos.Where(d => d.Id > 0).Select(d => d.Id).ToList();
-             */
 
             var segmentsFromDb = await _context.CableRouteSegments
                 .Where(s => dtoIds.Contains(s.Id))
@@ -157,7 +147,6 @@ namespace CableSystem.Server.Controllers
             var availableMaterialsFromDb = await _context.ProjectAvailableMaterials
                 .Where(m => m.IdProject == projectId)
                 .ToListAsync();
-
 
             try
             {
@@ -187,7 +176,6 @@ namespace CableSystem.Server.Controllers
                                     materialValue.MaterialRegistryId = projRouteMaterialValue.IdMaterialsRegistry;
                                 //await _context.SaveChangesAsync();
                             }
-
                             else
                             {
                                 materialValue = new ProjectMaterial
@@ -210,9 +198,7 @@ namespace CableSystem.Server.Controllers
 
                                 if (materialValue != null)
                                     materialValue.MaterialRegistryId = projFastenerMaterialValue.IdMaterialsRegistry;
-
                             }
-
                             else
                             {
                                 materialValue = new ProjectMaterial
@@ -226,7 +212,6 @@ namespace CableSystem.Server.Controllers
 
                                 segmentValue.FastenersRouteId = materialValue.Id;
                             }
-
                         }
                     }
                 }

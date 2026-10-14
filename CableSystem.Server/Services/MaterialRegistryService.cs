@@ -40,11 +40,10 @@ namespace CableSystem.Server.Services
                     ConduitManufacturer = m.ConduitCatalog.Manufacturer,
                     FastenerName = m.FastenerCatalog.NameMaterial,
                     FastenerManufacturer = m.FastenerCatalog.Manufacturer
-
                 })
                 .ToListAsync();
 
-            var materialsDto = rowData//new List(ProjectAvailableMaterialDto); 
+            var materialsDto = rowData
                 .Select(m => new ProjectAvailableMaterialDto
                 {
                     Id = m.Id,
@@ -68,62 +67,16 @@ namespace CableSystem.Server.Services
                     }
                 })
                 .ToList();
-                
-            /*
-            var materialsDto2 = await _context.RegistryMaterials
-                .AsNoTracking()
-                .Select(m=> new ProjectAvailableMaterialDto
-                {
-                    Id = 0,
-                    IdProject = 0,
-                    IdMaterialsRegistry =m.Id,
-                    ParameterMaterial = "{}",
-
-                    NameMaterial = m.MaterialType == "cable"
-                    ? (m.CableCatalog != null ? m.CableCatalog.NameMaterial : "Название кабеля не найдено")
-                    : (m.MaterialType == "conduit"
-                    ? (m.ConduitCatalog != null ? m.ConduitCatalog.NameMaterial : "Название металлорукава не найдено")
-                    //: (m.MaterialType == "fastener_kit"
-                    //? (m.FastenerCatalog != null ? m.FastenerCatalog.NameMaterial : "Название комплекта крепежа не найдено")
-                    //: (m.MaterialType == "fastener_single"
-                    //? (m.FastenerCatalog != null ? m.FastenerCatalog.NameMaterial : "Название крепежа не найдено")
-                    : "Неизвестный тип материала"),
-
-                    NameManufacturer = m.MaterialType == "cable"
-                    ? (m.CableCatalog != null && m.CableCatalog.Manufacturer != null ? m.CableCatalog.Manufacturer.NameManufacturer : "Производитель кабеля не найден")
-                    : (m.MaterialType == "conduit"
-                    ? (m.ConduitCatalog != null && m.ConduitCatalog.Manufacturer != null ? m.ConduitCatalog.Manufacturer.NameManufacturer : "Производитель металлорукава не найден")
-                    : (m.MaterialType == "fastener_kit"
-                    ? (m.FastenerCatalog != null && m.FastenerCatalog.Manufacturer != null ? m.FastenerCatalog.Manufacturer.NameManufacturer : "Производитель крепежа не найден")
-                    : (m.MaterialType == "fastener_single"
-                    ? (m.FastenerCatalog != null && m.FastenerCatalog.Manufacturer != null ? m.FastenerCatalog.Manufacturer.NameManufacturer : "Производитель крепежа не найден")
-                    : "Неизвестный тип материала"),
-
-                    MaterialType = m.MaterialType == "cable"
-                    ? (m.CableCatalog != null && m.CableCatalog.NameMaterialType != null ? m.CableCatalog.NameMaterialType.TypeName : "Тип материала не найден")
-                    : (m.MaterialType == "conduit"
-                    ? (m.ConduitCatalog != null && m.ConduitCatalog.NameMaterialType != null ? m.ConduitCatalog.NameMaterialType.TypeName : "Тип материала не найден")
-                    : "Неизвестный тип материала"),
-
-                })
-                .ToListAsync();
-            */
-            //var materialsDto 
 
             return materialsDto;
         }
 
         public async Task<int> CreateCableMaterialAsync(CableMaterialDto dto)
-        {
-            //using var transaction = await _context.Database.BeginTransactionAsync();
-                        
+        {                        
             try
             {
-                //var registryItem = await CreateMaterialRegistryAsync(dto.MaterialType, dto.UnitId);
-
                 var newCable = new CableCatalog 
                 { 
-                    //IdRegistry = registryItem.Id,
                     MaterialType = dto.MaterialType,
                     NameMaterial = dto.NameMaterial,
                     ManufacturerId = dto.ManufacturerId,
@@ -138,28 +91,21 @@ namespace CableSystem.Server.Services
                 _context.CableCatalogs.Add(newCable);
                 await _context.SaveChangesAsync();
 
-                //await transaction.CommitAsync();
                 return newCable.IdRegistry;
 
             }
             catch
             {
-                //await transaction.RollbackAsync(); 
                 throw;
             }
         }
 
         public async Task<int> CreateConduitMaterialAsync(ConduitMaterialDto dto)
         {
-            //using var transaction = await _context.Database.BeginTransactionAsync();
-
             try
             {
-                //var registryItem = await CreateMaterialRegistryAsync(dto.MaterialType, dto.UnitId);
-
                 var newConduit = new ConduitCatalog
                 {
-                    //IdRegistry = registryItem.Id,
                     MaterialType = dto.MaterialType,
                     NameMaterial = dto.NameMaterial,
                     ManufacturerId = dto.ManufacturerId,
@@ -175,28 +121,21 @@ namespace CableSystem.Server.Services
                 _context.ConduitCatalogs.Add(newConduit);
                 await _context.SaveChangesAsync();
 
-                //await transaction.CommitAsync();
                 return newConduit.IdRegistry;
 
             }
             catch
             {
-                //await transaction.RollbackAsync();
                 throw;
             }
         }
 
         public async Task<int> CreateFastenerMaterialAsync(FastenerMaterialDto dto)
         {
-            //using var transaction = await _context.Database.BeginTransactionAsync();
-
             try
             {
-                //var registryItem = await CreateMaterialRegistryAsync(dto.MaterialType, dto.UnitId);
-
                 var newFastener = new FastenerCatalog
                 {
-                    //IdRegistry = registryItem.Id,
                     MaterialType = dto.MaterialType,
                     NameMaterial = dto.NameMaterial,
                     ManufacturerId = dto.ManufacturerId,
@@ -211,18 +150,16 @@ namespace CableSystem.Server.Services
                 _context.FastenerCatalogs.Add(newFastener);
                 await _context.SaveChangesAsync();
 
-                //await transaction.CommitAsync();
                 return newFastener.IdRegistry;
 
             }
             catch
             {
-                //await transaction.RollbackAsync();
                 throw;
             }
         }
 
-
+        //???
         private async Task<MaterialRegistry> CreateMaterialRegistryAsync(string materialTypeCode, int unit)
         {
             var registryItem = new MaterialRegistry
@@ -236,6 +173,5 @@ namespace CableSystem.Server.Services
 
             return registryItem; // Возвращаем созданный объект с заполненным Id
         }
-
     }
 }

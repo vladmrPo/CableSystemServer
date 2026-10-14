@@ -8,6 +8,5 @@
         public int CableSegmentId { get; set; }
         public int MaterialRegistryId { get; set; }
         public double Quantity { get; set; }
-
     }
 }

@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc.Infrastructure;
 
 namespace CableSystem.Server.Controllers
 {
+    //проверить скорее всего удалить данный контроллер
+
     [ApiController]
     [Route("api/cableRoute")]
     public class CableRoutesController : ControllerBase

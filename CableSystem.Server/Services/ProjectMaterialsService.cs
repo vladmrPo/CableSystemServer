@@ -33,7 +33,6 @@ namespace CableSystem.Server.Services
                     if (projectMaterialValue == null)
                         return 0;
 
-                    //!!!!!!!!!!!!!!!projectMaterialValue.Id = dto.IdProjectMaterial;
                     projectMaterialValue.MaterialRegistryId = dto.IdMaterialsRegistry;
                     projectMaterialValue.Quantity = dto.Quantity;
 
@@ -60,7 +59,6 @@ namespace CableSystem.Server.Services
                 await transaction.CommitAsync();                
 
                 return projectMaterialValue.Id;
-
             }
             catch
             {
@@ -68,8 +66,6 @@ namespace CableSystem.Server.Services
                 throw;
             }    
         }
-
-
 
         public async Task SaveProjectMaterialsBatchAsync(List<ProjectAvailableMaterialDto> dtos)
         {
@@ -91,29 +87,11 @@ namespace CableSystem.Server.Services
                         if (projectMaterialValue == null)
                             continue;
 
-                        //!!!!!!!!!!!!!!!projectMaterialValue.Id = dto.IdProjectMaterial;
-                        //projectMaterialValue.MaterialRegistryId = dto.IdMaterialsRegistry;
                         projectMaterialValue.Quantity = dto.Quantity;
-
                     }
                     else
-                    {
-                        /*
-                        projectMaterialValue = new ProjectMaterial();
-                        projectMaterialValue.MaterialRegistryId = dto.IdMaterialsRegistry;
-                        projectMaterialValue.Quantity = dto.Quantity;
-
-                        if (dto.CableSegmentId > 0)
-                            projectMaterialValue.CableSegmentId = dto.CableSegmentId;
-                        else if (dto.CableId > 0)
-                            projectMaterialValue.CableId = dto.CableId;
-                        else if (dto.IdProject > 0)
-                            projectMaterialValue.ProjectId = dto.IdProject;
-                        else
-                        */
+                    {                        
                             continue;
-
-                        //await _context.ProjectMaterials.AddAsync(projectMaterialValue);
                     }
                 }
 
@@ -128,8 +106,6 @@ namespace CableSystem.Server.Services
                 throw;
             }
         }
-
-
 
 
         public async Task<int> DeleteProjectMaterialAsync(int id)
@@ -156,7 +132,6 @@ namespace CableSystem.Server.Services
                                 .FirstOrDefaultAsync(c => c.Id == cableId);
                             cableValue.IdProjectMaterialCable = null;
                             await _context.SaveChangesAsync();
-
                         }
                         catch
                         {
@@ -187,8 +162,6 @@ namespace CableSystem.Server.Services
                             return 0;
                         }
                     }
-
-
                 }
                 else
                 {
@@ -200,7 +173,6 @@ namespace CableSystem.Server.Services
                 await transaction.CommitAsync();
 
                 return projectMaterialValue.Id;
-
             }
             catch
             {
@@ -208,6 +180,5 @@ namespace CableSystem.Server.Services
                 throw;
             }            
         }
-
     }
 }
