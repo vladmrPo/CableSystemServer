@@ -1201,7 +1201,7 @@ document.addEventListener("DOMContentLoaded", () => {
         saveCableBtn.onclick = async () => {
             // 1. Собираем данные из полей модального окна
             const cableTag = document.getElementById("modal-cable-tag").value;
-            const cableType = document.getElementById("modal-cable-type").value; // удалить строку
+            //const cableType = document.getElementById("modal-cable-type").value; // удалить строку
             const startRoute = document.getElementById("modal-cable-start").value;
             const endRoute = document.getElementById("modal-cable-end").value;
 
@@ -1215,7 +1215,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const newCable = {
                 idProject: parseInt(currentProjectId),
                 cableTag: cableTag,
-                cableType: cableType,
+                //cableType: cableType,
                 startRoute: startRoute,
                 endRoute: endRoute,
                 segments: [] // Создание без сегментов
@@ -1235,7 +1235,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     // 4. Закрываем окно и очищаем поля
                     modal.style.display = "none";
                     document.getElementById("modal-cable-tag").value = "";
-                    document.getElementById("modal-cable-type").value = "";
+                    //document.getElementById("modal-cable-type").value = "";
                     
                     // 5. Обновляем таблицу
                     refreshData(currentProjectId); 
