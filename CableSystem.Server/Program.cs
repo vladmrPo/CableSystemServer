@@ -1,9 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using CableSystem.Server.Data;
 using CableSystem.Server.Services;
+using Serilog;
 
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((context, configuration) =>
+    configuration.ReadFrom.Configuration(context.Configuration));
 
 builder.WebHost.UseUrls("http://localhost:5170");
 
@@ -35,4 +39,16 @@ app.UseStaticFiles();
 
 app.MapControllers();
 
+try
+{
+    Log.Information("Сервер CableSystem успешно запускается...");
 app.Run();
+}
+catch(Exception ex)
+{
+    Log.Fatal(ex, "Критическая ошибка при запуске сервера");
+}
+finally
+{
+    Log.CloseAndFlush();
+}
